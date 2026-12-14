@@ -8,18 +8,15 @@ import {
   utilisateursApi,
 } from '../controllers/api/ressourcesApiController';
 import { exigerConnexion } from '../middlewares/auth';
-import { exigerJsonPourEcriture } from '../middlewares/securite';
-import { reglesConnexion, reglesInscription } from '../middlewares/validation';
 import { limiteurAuth } from '../middlewares/limiteur';
 
 /** API REST JSON (/api) : CRUD complet sur les 4 ressources. */
 const router = Router();
-router.use(exigerJsonPourEcriture);
 
 router.get('/', index);
 
-router.post('/auth/inscription', limiteurAuth, reglesInscription, auth.inscrire);
-router.post('/auth/connexion', limiteurAuth, reglesConnexion, auth.connecter);
+router.post('/auth/inscription', limiteurAuth, auth.inscrire);
+router.post('/auth/connexion', limiteurAuth, auth.connecter);
 router.post('/auth/deconnexion', auth.deconnecter);
 router.get('/auth/moi', exigerConnexion, auth.moi);
 

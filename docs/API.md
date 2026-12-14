@@ -3,9 +3,8 @@
 Base : `/api`. Corps et réponses en JSON. L'authentification utilise le **même cookie de session** que le
 site : après `POST /api/auth/connexion`, renvoyer le cookie `vie-asso.sid` à chaque requête.
 
-Les requêtes d'écriture (`POST`, `PATCH`) doivent avoir l'en-tête `Content-Type: application/json`
-(sinon `415`) : c'est ce qui empêche un formulaire d'un autre site d'appeler l'API avec le cookie de
-l'utilisateur.
+Envoyer les corps avec l'en-tête `Content-Type: application/json`. Le cookie de session est en
+`SameSite=Lax` : le navigateur ne l'envoie pas sur un `POST` venant d'un autre site.
 
 ## Codes de réponse
 
@@ -17,7 +16,6 @@ l'utilisateur.
 | 403 | Connecté mais pas les droits |
 | 404 | Introuvable (ou non visible pour vous, ex. un brouillon) |
 | 409 | Conflit métier : déjà inscrit, complet, email déjà utilisé… |
-| 415 | Corps non JSON |
 
 ## Authentification
 
@@ -43,8 +41,8 @@ l'utilisateur.
 | Méthode | Route | Droits |
 |---|---|---|
 | GET | `/associations?q=` | public (actives) ; `?gestion=1` : celles que vous gérez |
-| POST | `/associations` `{ nom, description, contact: { email, telephone, siteWeb }, statut }` | admin |
-| GET | `/associations/:id` | public (active, avec ses événements à venir) ; gestionnaire (même inactive) |
+| POST | `/associations` `{ nom, description, contact: { email, telephone, siteWeb }, logo, statut }` | admin |
+| GET | `/associations/:id` | public si active ; gestionnaire sinon |
 | PATCH | `/associations/:id` | admin ; responsable de l'association (sauf `statut`) |
 | DELETE | `/associations/:id` | admin, si aucun événement ni responsable (sinon 409) |
 
@@ -52,12 +50,12 @@ l'utilisateur.
 
 | Méthode | Route | Droits |
 |---|---|---|
-| GET | `/evenements?q=&categorie=&association=&quand=a-venir\|passes\|tous&du=AAAA-MM-JJ&au=&page=` | public (publiés) ; `?gestion=1&statut=` : ceux que vous gérez |
+| GET | `/evenements?q=&categorie=&association=&quand=a-venir\|passes\|tous&page=` | public (publiés) ; `?gestion=1&statut=` : ceux que vous gérez |
 | POST | `/evenements` `{ titre, description, date, lieu, capacite, categorie, association, statut }` | admin ; responsable (association forcée à la sienne) |
 | GET | `/evenements/:id` | public si publié ; gestionnaire sinon |
 | PATCH | `/evenements/:id` | gestionnaire de l'association (changer d'association : admin) |
 | DELETE | `/evenements/:id` | gestionnaire (supprime aussi les inscriptions) |
-| GET | `/evenements/:id/inscrits?statut=` | gestionnaire |
+| GET | `/evenements/:id/inscrits` | gestionnaire |
 
 Réponse de la liste : `{ "donnees": [...], "total": 12, "page": 1, "pages": 2 }`.
 `nbInscrits` n'est jamais modifiable directement.
@@ -66,10 +64,10 @@ Réponse de la liste : `{ "donnees": [...], "total": 12, "page": 1, "pages": 2 }
 
 | Méthode | Route | Droits |
 |---|---|---|
-| GET | `/inscriptions?evenement=&statut=` | les siennes ; admin : toutes ; gestionnaire : celles de ses événements avec `?evenement=` |
+| GET | `/inscriptions?evenement=` | les siennes ; admin : toutes ; gestionnaire : celles de ses événements avec `?evenement=` |
 | POST | `/inscriptions` `{ evenement }` | connecté (s'inscrit soi-même) |
 | GET | `/inscriptions/:id` | propriétaire ou gestionnaire |
-| PATCH | `/inscriptions/:id` `{ statut: "annulee" \| "confirmee" }` | propriétaire ou gestionnaire |
+| PATCH | `/inscriptions/:id` `{ statut: "annulee" }` | propriétaire ou gestionnaire (annule et libère la place ; pour se réinscrire, refaire un `POST`) |
 | DELETE | `/inscriptions/:id` | propriétaire ou gestionnaire (libère la place) |
 
 ## Exemple avec curl

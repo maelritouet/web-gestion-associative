@@ -51,7 +51,7 @@ Production : `npm run build && npm start` (avec `NODE_ENV=production` et un `SES
 | `npm run dev` | Serveur de développement (tsx watch) |
 | `npm run demo` | Serveur + MongoDB en mémoire + données de démo |
 | `npm run seed` | Remplit la base `MONGODB_URI` avec les données de démo |
-| `npm test` | Lance les 61 tests (Vitest + Supertest, MongoDB en mémoire) |
+| `npm test` | Lance les 58 tests (Vitest + Supertest, MongoDB en mémoire) |
 | `npm run typecheck` | Vérification TypeScript |
 | `npm run build` / `npm start` | Compilation dans `dist/` puis exécution |
 
@@ -72,11 +72,11 @@ src/
 │   ├── admin/             Pages du back-office
 │   └── api/               API REST JSON
 ├── routes/                publicRoutes, adminRoutes, apiRoutes (front et back-office séparés)
-├── middlewares/           Auth et rôles, CSRF/flash, validation, erreurs, limitation
+├── middlewares/           Auth et rôles, CSRF/flash, erreurs, limitation
 ├── utils/                 Outils (sessions, fichiers, formats)
 └── scripts/               seed, démo
 views/                     Gabarits EJS : partials/, public/, admin/
-public/                    CSS, JS (amélioration progressive), logos téléversés
+public/                    CSS, JS (amélioration progressive)
 tests/                     Tests Vitest
 docs/                      Cahier des charges, modèle de données, API, feuille de route, journal
 ```
@@ -95,15 +95,14 @@ Chemin d'une requête : `route → middlewares (connexion, rôle, CSRF) → cont
 | Risque | Protection |
 |---|---|
 | Vol de mots de passe | Hachage bcrypt, champ jamais renvoyé (`select: false` + `toJSON`) |
-| Énumération des comptes | Même message et même temps de réponse si l'email est inconnu ou le mot de passe faux |
+| Énumération des comptes | Même message si l'email est inconnu ou le mot de passe faux |
 | Force brute | 20 tentatives / 15 min / IP sur connexion et inscription |
 | Vol / fixation de session | Cookie `HttpOnly`, `SameSite=Lax`, `Secure` en production ; session régénérée à la connexion |
-| CSRF | Jeton synchronisé sur tous les formulaires ; corps JSON obligatoire pour l'API |
+| CSRF | Jeton synchronisé sur tous les formulaires ; cookie `SameSite=Lax` pour l'API |
 | XSS | Échappement EJS systématique, CSP stricte (pas de script inline) |
 | Élévation de privilèges | Liste blanche des champs modifiables ; rôle forcé à `etudiant` à l'inscription ; droits vérifiés dans les services |
 | Injection NoSQL / ReDoS | Paramètres convertis en chaînes, identifiants validés, recherches échappées |
-| Téléversement malveillant | Type vérifié par les octets du fichier (PNG/JPEG/WebP/GIF), 2 Mo max, nom aléatoire |
-| Injection de formules CSV | Cellules commençant par `= + - @` neutralisées à l'export |
+| Lien malveillant en logo | Le logo doit être une URL `http(s)://` (pas de `javascript:`) |
 | Redirection ouverte | Redirections limitées aux chemins internes |
 
 ## Tests
@@ -112,9 +111,9 @@ Chemin d'une requête : `route → middlewares (connexion, rôle, CSRF) → cont
 npm test
 ```
 
-Les 61 tests sont répartis en 5 fichiers : les droits (fonctions pures), la validation des modèles, les règles
+Les 58 tests sont répartis en 5 fichiers : les droits (fonctions pures), la validation des modèles, les règles
 d'inscription (avec un cas de 25 inscriptions simultanées pour 5 places), l'API (CRUD et droits pour chaque rôle),
-et les pages HTML du site et du back-office (CSRF, redirections, téléversement, export CSV).
+et les pages HTML du site et du back-office (CSRF, redirections, formulaires du back-office).
 
 ## Documentation
 

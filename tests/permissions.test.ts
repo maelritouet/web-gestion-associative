@@ -2,11 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { Types } from 'mongoose';
 import {
   accedeAuBackOffice,
+  estAdmin,
   peutAccederAuCompte,
-  peutAdministrerAssociations,
-  peutGererEvenementsDe,
+  peutGererAssociation,
   peutGererInscription,
-  peutModifierAssociation,
 } from '../src/services/permissions';
 
 const assoA = new Types.ObjectId();
@@ -17,32 +16,24 @@ const etudiant = { _id: new Types.ObjectId(), role: 'etudiant' as const };
 
 describe('Règles de droits (fonctions pures)', () => {
   it("l'admin peut tout gérer", () => {
-    expect(peutModifierAssociation(admin, assoB)).toBe(true);
-    expect(peutGererEvenementsDe(admin, assoA)).toBe(true);
-    expect(peutAdministrerAssociations(admin)).toBe(true);
+    expect(peutGererAssociation(admin, assoB)).toBe(true);
+    expect(peutGererAssociation(admin, assoA)).toBe(true);
+    expect(estAdmin(admin)).toBe(true);
     expect(peutAccederAuCompte(admin, etudiant._id)).toBe(true);
   });
 
   it('un responsable ne gère que son association', () => {
-    expect(peutGererEvenementsDe(respA, assoA)).toBe(true);
-    expect(peutGererEvenementsDe(respA, String(assoA))).toBe(true); // string ou ObjectId
-    expect(peutGererEvenementsDe(respA, assoB)).toBe(false);
-    expect(peutAdministrerAssociations(respA)).toBe(false);
-  });
-
-  it('compare correctement une association PEUPLÉE (document) à un identifiant', () => {
-    // Régression : après populate('association'), String(doc) ne donne pas l'id.
-    const respPeuple = { ...respA, association: { _id: assoA, nom: 'Asso A' } };
-    expect(peutGererEvenementsDe(respPeuple, assoA)).toBe(true);
-    expect(peutGererEvenementsDe(respPeuple, String(assoA))).toBe(true);
-    expect(peutGererEvenementsDe(respPeuple, { _id: assoB })).toBe(false);
+    expect(peutGererAssociation(respA, assoA)).toBe(true);
+    expect(peutGererAssociation(respA, String(assoA))).toBe(true); // string ou ObjectId
+    expect(peutGererAssociation(respA, assoB)).toBe(false);
+    expect(estAdmin(respA)).toBe(false);
   });
 
   it("un étudiant n'a pas accès au back-office", () => {
     expect(accedeAuBackOffice(etudiant)).toBe(false);
     expect(accedeAuBackOffice(respA)).toBe(true);
-    expect(peutGererEvenementsDe(etudiant, assoA)).toBe(false);
-    expect(peutModifierAssociation(null, assoA)).toBe(false);
+    expect(peutGererAssociation(etudiant, assoA)).toBe(false);
+    expect(peutGererAssociation(null, assoA)).toBe(false);
   });
 
   it('une inscription est gérable par son propriétaire ou un gestionnaire de l’association', () => {

@@ -170,59 +170,43 @@ describe('Back-office', () => {
     expect(await Evenement.countDocuments()).toBe(0);
   });
 
-  it('liste des inscrits et export CSV protégé contre l’injection de formules', async () => {
+  it('liste des inscrits et annulation par le gestionnaire', async () => {
     const asso = await creerAssociation();
-    const e = await creerEvenement(asso);
-    const u = await Utilisateur.create({ prenom: '=HYPERLINK("http://x")', nom: 'Pirate', email: 'p@isen.fr', motDePasse: 'Motdepasse1' });
-    await Inscription.create({ utilisateur: u._id, evenement: e._id });
+    const e = await creerEvenement(asso, { nbInscrits: 1 });
+    const u = await creerUtilisateur('etudiant', 'p@isen.fr');
+    const inscription = await Inscription.create({ utilisateur: u._id, evenement: e._id });
     await creerUtilisateur('admin', 'admin@isen.fr');
-    const { agent } = await agentNavigateur('admin@isen.fr');
+    const { agent, csrf } = await agentNavigateur('admin@isen.fr');
 
     const page = await agent.get(`/admin/evenements/${e._id}/inscrits`);
     expect(page.text).toContain('p@isen.fr');
-    const csv = await agent.get(`/admin/evenements/${e._id}/inscrits.csv`);
-    expect(csv.headers['content-type']).toContain('text/csv');
-    expect(csv.text).toContain(`"'=HYPERLINK(""http://x"")"`);
+    await agent.post(`/admin/inscriptions/${inscription._id}/annuler`).type('form').send({ _csrf: csrf });
+    expect((await Inscription.findById(inscription._id))!.statut).toBe('annulee');
+    expect((await Evenement.findById(e._id))!.nbInscrits).toBe(0);
   });
 
-  it("l'admin gère les associations : création avec logo, désactivation", async () => {
+  it("l'admin gère les associations : création avec logo, désactivation, suppression", async () => {
     await creerUtilisateur('admin', 'admin@isen.fr');
     const { agent, csrf } = await agentNavigateur('admin@isen.fr');
-    // PNG minimal (en-tête valide)
-    const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489', 'hex');
 
-    const res = await agent
-      .post('/admin/associations')
-      .field('_csrf', csrf)
-      .field('nom', 'Club Échecs')
-      .field('description', 'On joue aux échecs')
-      .field('contactEmail', 'echecs@isen.fr')
-      .attach('logo', png, 'logo.png');
+    const invalide = await agent.post('/admin/associations').type('form').send({
+      _csrf: csrf, nom: 'Club', description: 'Desc', contactEmail: 'c@isen.fr', logo: 'pas-une-url',
+    });
+    expect(invalide.status).toBe(400);
+    expect(invalide.text).toContain('URL du logo');
+
+    const res = await agent.post('/admin/associations').type('form').send({
+      _csrf: csrf, nom: 'Club Échecs', description: 'On joue aux échecs', contactEmail: 'echecs@isen.fr',
+      logo: 'https://exemple.fr/echecs.png',
+    });
     expect(res.status).toBe(302);
     const asso = await Association.findOne({ nom: 'Club Échecs' });
-    expect(asso!.logo).toMatch(/^\/uploads\/[\w-]+\.png$/);
-    expect((await request(app).get(asso!.logo!)).status).toBe(200);
+    expect(asso!.logo).toBe('https://exemple.fr/echecs.png');
 
     await agent.post(`/admin/associations/${asso!._id}/statut`).type('form').send({ _csrf: csrf, statut: 'inactive' });
     expect((await Association.findById(asso!._id))!.statut).toBe('inactive');
 
-    // Nettoyage du fichier créé
     await agent.post(`/admin/associations/${asso!._id}/supprimer`).type('form').send({ _csrf: csrf });
-    expect((await request(app).get(asso!.logo!)).status).toBe(404);
-  });
-
-  it('refuse un faux logo (fichier qui n’est pas une image)', async () => {
-    await creerUtilisateur('admin', 'admin@isen.fr');
-    const { agent, csrf } = await agentNavigateur('admin@isen.fr');
-    const res = await agent
-      .post('/admin/associations')
-      .field('_csrf', csrf)
-      .field('nom', 'Club')
-      .field('description', 'Desc')
-      .field('contactEmail', 'c@isen.fr')
-      .attach('logo', Buffer.from('<?php echo "hack"; ?>'), 'logo.png');
-    expect(res.status).toBe(400);
-    expect(res.text).toContain('Le logo doit être une image');
     expect(await Association.countDocuments()).toBe(0);
   });
 

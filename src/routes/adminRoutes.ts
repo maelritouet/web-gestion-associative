@@ -5,7 +5,6 @@ import * as evenements from '../controllers/admin/evenementAdminController';
 import * as utilisateurs from '../controllers/admin/utilisateurAdminController';
 import { exigerAdmin, exigerBackOffice, exigerConnexion } from '../middlewares/auth';
 import { verifierCsrf } from '../middlewares/securite';
-import { televersementLogo } from '../utils/fichiers';
 
 /**
  * Back-office (/admin). Toutes les routes exigent d'être connecté avec le rôle
@@ -14,8 +13,7 @@ import { televersementLogo } from '../utils/fichiers';
 const router = Router();
 
 router.use(exigerConnexion, exigerBackOffice);
-// Les formulaires avec logo sont en multipart : multer doit lire le corps AVANT la vérification CSRF.
-router.use(televersementLogo, verifierCsrf);
+router.use(verifierCsrf);
 
 router.get('/', tableauDeBord);
 
@@ -37,7 +35,6 @@ router.post('/evenements/:id', evenements.modifier);
 router.post('/evenements/:id/statut', evenements.changerStatut);
 router.post('/evenements/:id/supprimer', evenements.supprimer);
 router.get('/evenements/:id/inscrits', evenements.inscrits);
-router.get('/evenements/:id/inscrits.csv', evenements.exporterCsv);
 router.post('/inscriptions/:id/:action', evenements.actionInscription);
 
 // Utilisateurs (admin uniquement)

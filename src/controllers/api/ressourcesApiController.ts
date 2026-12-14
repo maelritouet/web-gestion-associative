@@ -7,7 +7,6 @@ import { Association } from '../../models/Association';
 import { accedeAuBackOffice } from '../../services/permissions';
 import { requeteInvalide } from '../../services/erreurs';
 import { texte } from '../../utils/outils';
-import type { StatutInscription } from '../../models/Inscription';
 
 /**
  * Contrôleurs de l'API REST. Chaque fonction se contente de traduire HTTP <-> service ;
@@ -50,18 +49,9 @@ export const associationsApi = {
     }
     res.json(await associations.listerActives(texte(req.query.q)));
   },
+  /** Une association inactive n'est lisible que par ses gestionnaires. */
   async lire(req: Request, res: Response) {
-    // Un gestionnaire peut lire son association même inactive.
-    if (req.utilisateur && accedeAuBackOffice(req.utilisateur)) {
-      try {
-        res.json(await associations.chargerModifiable(req.utilisateur, id(req)));
-        return;
-      } catch {
-        /* pas gestionnaire de celle-ci : on retombe sur la vue publique */
-      }
-    }
-    const { association, evenements: aVenir } = await associations.trouverPublique(id(req));
-    res.json({ ...association.toJSON(), evenements: aVenir });
+    res.json(await associations.lire(req.utilisateur, id(req)));
   },
   async creer(req: Request, res: Response) {
     res.status(201).json(await associations.creer(req.utilisateur!, corps(req)));
@@ -82,8 +72,6 @@ const filtresDepuis = (req: Request) => ({
   categorie: texte(req.query.categorie),
   association: texte(req.query.association),
   quand: texte(req.query.quand),
-  du: texte(req.query.du),
-  au: texte(req.query.au),
   statut: texte(req.query.statut),
   page: req.query.page,
 });
@@ -97,17 +85,9 @@ export const evenementsApi = {
         : await evenements.rechercherPublics(filtresDepuis(req));
     res.json({ donnees: resultat.evenements, total: resultat.total, page: resultat.page, pages: resultat.pages });
   },
+  /** Un brouillon n'est lisible que par les gestionnaires de son association. */
   async lire(req: Request, res: Response) {
-    if (req.utilisateur && accedeAuBackOffice(req.utilisateur)) {
-      try {
-        const evenement = await evenements.chargerGerable(req.utilisateur, id(req));
-        res.json(await evenement.populate('association', 'nom logo statut'));
-        return;
-      } catch {
-        /* non gestionnaire : vue publique */
-      }
-    }
-    res.json(await evenements.trouverPublic(id(req)));
+    res.json(await evenements.trouver(req.utilisateur, id(req)));
   },
   async creer(req: Request, res: Response) {
     res.status(201).json(await evenements.creer(req.utilisateur!, corps(req)));
@@ -120,8 +100,7 @@ export const evenementsApi = {
     res.status(204).end();
   },
   async inscrits(req: Request, res: Response) {
-    const statut = texte(req.query.statut) as StatutInscription | undefined;
-    const { inscriptions: liste } = await inscriptions.listerInscrits(req.utilisateur!, id(req), statut);
+    const { inscriptions: liste } = await inscriptions.listerInscrits(req.utilisateur!, id(req));
     res.json(liste);
   },
 };
@@ -130,12 +109,7 @@ export const evenementsApi = {
 
 export const inscriptionsApi = {
   async lister(req: Request, res: Response) {
-    res.json(
-      await inscriptions.listerPourApi(req.utilisateur!, {
-        evenement: texte(req.query.evenement),
-        statut: texte(req.query.statut),
-      })
-    );
+    res.json(await inscriptions.listerPourApi(req.utilisateur!, texte(req.query.evenement)));
   },
   async lire(req: Request, res: Response) {
     const inscription = await inscriptions.chargerAutorisee(req.utilisateur!, id(req));
@@ -150,14 +124,13 @@ export const inscriptionsApi = {
     if (!evenement) throw requeteInvalide('Le champ « evenement » est obligatoire', { evenement: 'Obligatoire' });
     res.status(201).json(await inscriptions.inscrire(req.utilisateur!._id, evenement));
   },
-  /** PATCH { statut: "annulee" | "confirmee" } */
+  /** PATCH { statut: "annulee" } : la seule modification possible est l'annulation (pour se réinscrire : POST). */
   async modifier(req: Request, res: Response) {
-    const statut = texte(corps(req).statut);
-    if (statut !== 'annulee' && statut !== 'confirmee') {
-      throw requeteInvalide('Statut invalide', { statut: 'Valeurs possibles : confirmee, annulee' });
+    if (texte(corps(req).statut) !== 'annulee') {
+      throw requeteInvalide('Statut invalide', { statut: 'Seule valeur possible : annulee' });
     }
     const inscription = await inscriptions.chargerAutorisee(req.utilisateur!, id(req));
-    res.json(await inscriptions.changerStatut(inscription, statut));
+    res.json(await inscriptions.annuler(inscription));
   },
   async supprimer(req: Request, res: Response) {
     const inscription = await inscriptions.chargerAutorisee(req.utilisateur!, id(req));
@@ -176,7 +149,7 @@ export async function index(_req: Request, res: Response): Promise<void> {
       utilisateurs: ['GET /api/utilisateurs', 'GET|PATCH|DELETE /api/utilisateurs/:id', 'POST /api/utilisateurs'],
       associations: ['GET /api/associations', 'GET|PATCH|DELETE /api/associations/:id', 'POST /api/associations'],
       evenements: [
-        'GET /api/evenements?q=&categorie=&association=&quand=&du=&au=&page=',
+        'GET /api/evenements?q=&categorie=&association=&quand=&page=',
         'GET|PATCH|DELETE /api/evenements/:id',
         'POST /api/evenements',
         'GET /api/evenements/:id/inscrits',

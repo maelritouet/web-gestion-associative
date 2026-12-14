@@ -1,29 +1,17 @@
 import { Request, Response } from 'express';
 import * as inscriptions from '../../services/inscriptionService';
-import { ErreurHttp } from '../../services/erreurs';
-import { cheminInterne } from '../../utils/session';
-
-/** Les erreurs métier (complet, déjà inscrit…) deviennent un message flash, pas une page d'erreur. */
-async function avecMessage(req: Request, res: Response, retour: string, action: () => Promise<string>) {
-  try {
-    res.flash('succes', await action());
-  } catch (err) {
-    if (!(err instanceof ErreurHttp) || err.status >= 500 || err.status === 403) throw err;
-    res.flash('erreur', err.message);
-  }
-  res.redirect(cheminInterne(req.body?.retour, retour));
-}
+import { traiterAction } from '../outils';
 
 export async function inscrire(req: Request, res: Response): Promise<void> {
   const id = String(req.params.id);
-  await avecMessage(req, res, `/evenements/${id}`, async () => {
+  await traiterAction(req, res, `/evenements/${id}`, async () => {
     await inscriptions.inscrire(req.utilisateur!._id, id);
     return 'Inscription confirmée ! Retrouvez-la dans « Mes inscriptions ».';
   });
 }
 
 export async function annuler(req: Request, res: Response): Promise<void> {
-  await avecMessage(req, res, '/mes-inscriptions', async () => {
+  await traiterAction(req, res, '/mes-inscriptions', async () => {
     const inscription = await inscriptions.chargerAutorisee(req.utilisateur!, String(req.params.id));
     await inscriptions.annuler(inscription);
     return 'Inscription annulée, votre place a été libérée.';

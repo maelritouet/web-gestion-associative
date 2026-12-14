@@ -27,7 +27,10 @@ describe('Modèle Utilisateur', () => {
     await expect(creerUtilisateur('responsable', undefined, asso._id)).resolves.toBeTruthy();
   });
 
-  it('refuse un mot de passe trop court', async () => {
+  it('refuse un mot de passe trop court ou sans chiffre', async () => {
+    await expect(Utilisateur.create({ prenom: 'A', nom: 'B', email: 'e@f.fr', motDePasse: 'seulementdeslettres' })).rejects.toThrow(
+      /une lettre et un chiffre/
+    );
     await expect(Utilisateur.create({ prenom: 'A', nom: 'B', email: 'c@d.fr', motDePasse: 'court' })).rejects.toThrow(
       /au moins 8/
     );
@@ -59,10 +62,10 @@ describe('Modèle Evenement', () => {
 });
 
 describe('Modèle Association', () => {
-  it("n'accepte qu'un logo téléversé sur le serveur", async () => {
+  it("n'accepte qu'une URL http(s) comme logo", async () => {
     const base = { nom: 'X', description: 'Y', contact: { email: 'x@y.fr' } };
-    await expect(Association.create({ ...base, logo: 'https://evil.example/pixel.png' })).rejects.toThrow(/logo invalide/);
-    await expect(Association.create({ ...base, logo: '/uploads/abc-123.png' })).resolves.toBeTruthy();
+    await expect(Association.create({ ...base, logo: 'javascript:alert(1)' })).rejects.toThrow(/URL du logo/);
+    await expect(Association.create({ ...base, logo: 'https://exemple.fr/logo.png' })).resolves.toBeTruthy();
   });
 
   it('peuple la relation inverse vers ses événements', async () => {

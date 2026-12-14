@@ -52,10 +52,6 @@ describe('API — authentification', () => {
     expect((await agent.get('/api/auth/moi')).status).toBe(401);
   });
 
-  it('exige du JSON pour les écritures (protection CSRF de l’API)', async () => {
-    const res = await request(app).post('/api/auth/connexion').type('form').send({ email: 'a@b.fr', motDePasse: 'x' });
-    expect(res.status).toBe(415);
-  });
 });
 
 describe('API — événements', () => {
@@ -167,10 +163,13 @@ describe('API — inscriptions', () => {
     expect(annulee.body.statut).toBe('annulee');
     expect((await Evenement.findById(e._id))!.nbInscrits).toBe(0);
 
-    const reactivee = await agent.patch(`/api/inscriptions/${cree.body._id}`).send({ statut: 'confirmee' });
-    expect(reactivee.body.statut).toBe('confirmee');
+    // On ne « réactive » pas par PATCH : on se réinscrit avec un nouveau POST.
+    expect((await agent.patch(`/api/inscriptions/${cree.body._id}`).send({ statut: 'confirmee' })).status).toBe(400);
+    const nouvelle = await agent.post('/api/inscriptions').send({ evenement: String(e._id) });
+    expect(nouvelle.status).toBe(201);
+    expect((await Evenement.findById(e._id))!.nbInscrits).toBe(1);
 
-    expect((await agent.delete(`/api/inscriptions/${cree.body._id}`)).status).toBe(204);
+    expect((await agent.delete(`/api/inscriptions/${nouvelle.body._id}`)).status).toBe(204);
     expect((await Evenement.findById(e._id))!.nbInscrits).toBe(0);
   });
 

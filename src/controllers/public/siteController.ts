@@ -31,8 +31,6 @@ export async function listerEvenements(req: Request, res: Response): Promise<voi
     categorie: texte(req.query.categorie),
     association: texte(req.query.association),
     quand: texte(req.query.quand) ?? 'a-venir',
-    du: texte(req.query.du),
-    au: texte(req.query.au),
     page: req.query.page,
   };
   const [resultat, listeAssociations] = await Promise.all([
@@ -48,7 +46,7 @@ export async function listerEvenements(req: Request, res: Response): Promise<voi
 }
 
 export async function afficherEvenement(req: Request, res: Response): Promise<void> {
-  const evenement = await evenements.trouverPublic(String(req.params.id));
+  const evenement = await evenements.trouver(null, String(req.params.id)); // vue publique, même pour un gestionnaire
   const monInscription = req.utilisateur ? await inscriptions.inscriptionDe(req.utilisateur._id, evenement._id) : null;
   res.render('public/evenement', { titre: evenement.titre, evenement, monInscription });
 }

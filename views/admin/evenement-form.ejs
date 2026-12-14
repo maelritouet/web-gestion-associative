@@ -38,7 +38,7 @@
           <% }) %>
         </select>
       <% } else { %>
-        <input id="champ-association" type="text" value="<%= utilisateur.association ? utilisateur.association.nom : '' %>" disabled>
+        <input id="champ-association" type="text" value="<%= nomAssociation || '' %>" disabled>
       <% } %>
       <% if (erreurs.association) { %><p class="champ__erreur"><%= erreurs.association %></p><% } %>
     </div>

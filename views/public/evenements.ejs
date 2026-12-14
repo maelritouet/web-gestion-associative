@@ -35,14 +35,6 @@
       <option value="tous" <%= filtres.quand === 'tous' ? 'selected' : '' %>>Tous</option>
     </select>
   </div>
-  <div class="champ">
-    <label for="du">Du</label>
-    <input id="du" name="du" type="date" value="<%= filtres.du || '' %>">
-  </div>
-  <div class="champ">
-    <label for="au">Au</label>
-    <input id="au" name="au" type="date" value="<%= filtres.au || '' %>">
-  </div>
   <div class="filtres__actions">
     <button class="bouton" type="submit">Filtrer</button>
     <a href="/evenements">Réinitialiser</a>

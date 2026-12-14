@@ -1,9 +1,12 @@
 import { Request, Response } from 'express';
-import { ErreurHttp } from '../../services/erreurs';
-import { normaliserErreur } from '../../utils/outils';
+import { normaliserErreur } from '../utils/outils';
+import { cheminInterne } from '../utils/session';
+
+/** Erreurs à laisser au gestionnaire global (page d'erreur) : droits refusés et pannes serveur. */
+const estGrave = (status: number) => status === 403 || status >= 500;
 
 /**
- * Exécute une action de formulaire du back-office :
+ * Exécute une action de formulaire :
  * - succès  : message flash + redirection (pattern Post/Redirect/Get, évite la double soumission) ;
  * - erreur de validation (4xx) : on ré-affiche le formulaire avec les erreurs par champ ;
  * - erreur de droits ou serveur : remontée au gestionnaire d'erreurs global.
@@ -19,18 +22,22 @@ export async function traiterFormulaire(
     res.redirect(redirection);
   } catch (err) {
     const e = normaliserErreur(err);
-    if (e.status >= 500 || e.status === 403 || e.status === 404) throw err;
+    if (estGrave(e.status) || e.status === 404) throw err;
     await reafficher(e.details ?? { general: e.message }, e.status);
   }
 }
 
-/** Pour les actions sans formulaire (boutons) : l'erreur métier devient un message flash. */
+/**
+ * Pour les actions sans formulaire (boutons) : le résultat ou l'erreur métier (complet, déjà inscrit…)
+ * devient un message flash, puis on revient sur la page indiquée par le champ caché « retour » (s'il est interne).
+ */
 export async function traiterAction(req: Request, res: Response, retour: string, action: () => Promise<string>) {
   try {
     res.flash('succes', await action());
   } catch (err) {
-    if (!(err instanceof ErreurHttp) || err.status >= 500 || err.status === 403 || err.status === 404) throw err;
-    res.flash('erreur', err.message);
+    const e = normaliserErreur(err);
+    if (estGrave(e.status)) throw err;
+    res.flash('erreur', e.message);
   }
-  res.redirect(retour);
+  res.redirect(cheminInterne(req.body?.retour, retour));
 }

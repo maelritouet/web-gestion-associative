@@ -2,7 +2,7 @@ import { Types } from 'mongoose';
 import { Evenement, EvenementDoc, CATEGORIES, STATUTS_EVENEMENT, StatutEvenement } from '../models/Evenement';
 import { Association } from '../models/Association';
 import { Inscription } from '../models/Inscription';
-import { Acteur, accedeAuBackOffice, estAdmin, idDe, peutGererEvenementsDe } from './permissions';
+import { Acteur, accedeAuBackOffice, estAdmin, peutGererAssociation } from './permissions';
 import { interdit, nonTrouve, requeteInvalide } from './erreurs';
 import { choisir, echapperRegex, estIdValide, entierPositif } from '../utils/outils';
 
@@ -14,8 +14,6 @@ export interface FiltresEvenements {
   association?: string;
   /** a-venir (défaut) | passes | tous */
   quand?: string;
-  du?: string;
-  au?: string;
   statut?: string;
   page?: unknown;
 }
@@ -36,20 +34,8 @@ function construireFiltre(filtres: FiltresEvenements): Record<string, unknown> {
   if (filtres.association && estIdValide(filtres.association)) {
     filtre.association = new Types.ObjectId(filtres.association);
   }
-
-  const date: Record<string, Date> = {};
-  const maintenant = new Date();
-  if (filtres.quand === 'passes') date.$lt = maintenant;
-  else if (filtres.quand !== 'tous') date.$gte = maintenant;
-
-  const du = filtres.du ? new Date(filtres.du) : null;
-  if (du && !Number.isNaN(du.getTime())) date.$gte = date.$gte && date.$gte > du ? date.$gte : du;
-  const au = filtres.au ? new Date(filtres.au) : null;
-  if (au && !Number.isNaN(au.getTime())) {
-    au.setHours(23, 59, 59, 999); // "au" est inclusif : jusqu'à la fin de la journée
-    date.$lte = au;
-  }
-  if (Object.keys(date).length) filtre.date = date;
+  if (filtres.quand === 'passes') filtre.date = { $lt: new Date() };
+  else if (filtres.quand !== 'tous') filtre.date = { $gte: new Date() };
 
   return filtre;
 }
@@ -89,12 +75,17 @@ export async function prochains(limite = 6) {
     .limit(limite);
 }
 
-/** Fiche publique d'un événement (404 si brouillon ou association inactive). */
-export async function trouverPublic(id: string): Promise<EvenementDoc> {
+/**
+ * Lecture d'un événement : visible de tous s'il est publié par une association active,
+ * sinon seulement de ses gestionnaires (404 pour les autres, pour ne pas révéler qu'il existe).
+ */
+export async function trouver(acteur: Acteur | null | undefined, id: string): Promise<EvenementDoc> {
   if (!estIdValide(id)) throw nonTrouve('Événement');
-  const evenement = await Evenement.findOne({ _id: id, statut: 'publie' }).populate('association', 'nom logo statut contact');
-  const association = evenement?.association as unknown as { statut?: string } | undefined;
-  if (!evenement || association?.statut !== 'active') throw nonTrouve('Événement');
+  const evenement = await Evenement.findById(id).populate('association', 'nom logo statut contact');
+  const association = evenement?.association as unknown as { _id: Types.ObjectId; statut: string } | null;
+  if (!evenement || !association) throw nonTrouve('Événement');
+  const estPublic = evenement.statut === 'publie' && association.statut === 'active';
+  if (!estPublic && !peutGererAssociation(acteur, association._id)) throw nonTrouve('Événement');
   return evenement;
 }
 
@@ -104,7 +95,7 @@ export async function listerPourGestion(acteur: Acteur, filtres: FiltresEvenemen
   if (filtres.statut && (STATUTS_EVENEMENT as readonly string[]).includes(filtres.statut)) {
     filtre.statut = filtres.statut;
   }
-  if (!estAdmin(acteur)) filtre.association = idDe(acteur.association);
+  if (!estAdmin(acteur)) filtre.association = acteur.association;
   return paginer(filtre, { date: -1 }, filtres.page);
 }
 
@@ -113,7 +104,7 @@ export async function chargerGerable(acteur: Acteur, id: string): Promise<Evenem
   if (!estIdValide(id)) throw nonTrouve('Événement');
   const evenement = await Evenement.findById(id);
   if (!evenement) throw nonTrouve('Événement');
-  if (!peutGererEvenementsDe(acteur, evenement.association)) throw interdit();
+  if (!peutGererAssociation(acteur, evenement.association)) throw interdit();
   return evenement;
 }
 
@@ -126,7 +117,7 @@ async function verifierAssociationCible(acteur: Acteur, associationId: unknown):
   if (!(await Association.exists({ _id: associationId }))) {
     throw requeteInvalide('Association introuvable', { association: 'Association introuvable' });
   }
-  if (!peutGererEvenementsDe(acteur, associationId)) {
+  if (!peutGererAssociation(acteur, associationId)) {
     throw interdit('Vous ne pouvez gérer que les événements de votre association');
   }
 }
@@ -136,10 +127,10 @@ export async function creer(acteur: Acteur, donnees: Record<string, unknown>): P
   const champs = choisir(donnees, CHAMPS_MODIFIABLES);
   // Un responsable crée toujours pour SON association, quoi qu'envoie le formulaire.
   if (!estAdmin(acteur)) {
-    if (champs.association !== undefined && idDe(champs.association) !== idDe(acteur.association)) {
+    if (champs.association !== undefined && String(champs.association) !== String(acteur.association)) {
       throw interdit('Vous ne pouvez gérer que les événements de votre association');
     }
-    champs.association = idDe(acteur.association) ?? undefined;
+    champs.association = String(acteur.association);
   }
   if (champs.association === '') delete champs.association;
   await verifierAssociationCible(acteur, champs.association);

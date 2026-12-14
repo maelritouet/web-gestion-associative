@@ -7,7 +7,7 @@ export interface IAssociation {
   nom: string;
   description: string;
   contact: { email: string; telephone?: string; siteWeb?: string };
-  /** Chemin public du logo (ex : /uploads/abc.png), null si aucun. */
+  /** URL du logo (https://…), null si aucun. */
   logo?: string | null;
   statut: StatutAssociation;
   createdAt: Date;
@@ -50,11 +50,11 @@ const associationSchema = new Schema<IAssociation>(
         match: [/^$|^https?:\/\/\S+$/, 'Le site web doit commencer par http:// ou https://'],
       },
     },
-    // Seuls les fichiers téléversés sur le serveur sont acceptés (pas d'URL externe arbitraire).
     logo: {
       type: String,
       default: null,
-      match: [/^\/uploads\/[\w-]+\.(png|jpg|webp|gif)$/, 'Chemin de logo invalide'],
+      trim: true,
+      match: [/^https?:\/\/\S+$/, "L'URL du logo doit commencer par http:// ou https://"],
     },
     statut: {
       type: String,

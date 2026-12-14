@@ -3,7 +3,7 @@
 <h1><%= titre %></h1>
 <% if (erreurs.general) { %><p class="flash flash--erreur" role="alert"><%= erreurs.general %></p><% } %>
 
-<form class="formulaire" method="post" enctype="multipart/form-data" action="<%= association ? '/admin/associations/' + association._id : '/admin/associations' %>" novalidate>
+<form class="formulaire" method="post" action="<%= association ? '/admin/associations/' + association._id : '/admin/associations' %>" novalidate>
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <%- include('../partials/champ', { nom: 'nom', libelle: 'Nom', valeur: valeurs.nom, erreur: erreurs.nom, requis: true, attrs: 'maxlength="80"' }) %>
   <%- include('../partials/champ', { nom: 'description', libelle: 'Description', type: 'textarea', valeur: valeurs.description, erreur: erreurs.description, requis: true }) %>
@@ -17,18 +17,7 @@
     </div>
   </fieldset>
 
-  <div class="champ <%= erreurs.logo ? 'champ--erreur' : '' %>">
-    <label for="champ-logo">Logo</label>
-    <% if (valeurs.logo) { %>
-      <div class="apercu-logo">
-        <img src="<%= valeurs.logo %>" alt="Logo actuel" width="72" height="72">
-        <label class="case"><input type="checkbox" name="retirerLogo"> Retirer le logo</label>
-      </div>
-    <% } %>
-    <input id="champ-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
-    <p class="champ__aide">PNG, JPEG, WebP ou GIF, 2 Mo maximum.</p>
-    <% if (erreurs.logo) { %><p class="champ__erreur"><%= erreurs.logo %></p><% } %>
-  </div>
+  <%- include('../partials/champ', { nom: 'logo', libelle: 'Logo (URL de l’image)', type: 'url', valeur: valeurs.logo, erreur: erreurs.logo, attrs: 'placeholder="https://…"', aide: 'Laisser vide pour afficher l’initiale de l’association.' }) %>
 
   <% if (estAdmin) { %>
   <div class="champ">

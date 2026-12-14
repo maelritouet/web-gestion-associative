@@ -30,16 +30,6 @@ export function verifierCsrf(req: Request, _res: Response, next: NextFunction): 
   next(new ErreurHttp(403, 'Jeton de sécurité invalide ou expiré : rechargez la page et réessayez'));
 }
 
-/**
- * L'API utilise le même cookie de session que le site. Exiger un corps JSON pour les écritures
- * empêche un formulaire HTML d'un autre site de l'appeler (un formulaire ne peut pas envoyer
- * de JSON sans déclencher une vérification CORS que le navigateur bloquera).
- */
-export function exigerJsonPourEcriture(req: Request, _res: Response, next: NextFunction): void {
-  if (METHODES_SURES.has(req.method) || req.method === 'DELETE' || req.is('application/json')) return next();
-  next(new ErreurHttp(415, 'Le corps de la requête doit être au format JSON (Content-Type: application/json)'));
-}
-
 /** Messages flash : stockés en session, affichés une seule fois sur la page suivante. */
 export function flash(req: Request, res: Response, next: NextFunction): void {
   res.locals.flash = req.session.flash ?? [];

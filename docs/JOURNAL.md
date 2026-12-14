@@ -45,6 +45,28 @@ Format : date, ce qui a été fait, problèmes rencontrés et décisions prises.
 
 **Prochaine étape** : reporter la feuille de route en issues GitHub, répartir les tâches entre les trois membres et préparer la présentation.
 
+## 2026-12-14 — Simplification du code
+
+**Réalisé**
+
+- Relecture du projet par rapport au sujet : toutes les fonctionnalités demandées sont présentes.
+- Simplification pour garder un code que toute l'équipe peut expliquer :
+  - logo d'association donné par une URL au lieu d'un fichier téléversé (suppression de multer et de `utils/fichiers.ts`) ;
+  - réinscription après annulation = nouvelle inscription (index unique partiel sur les inscriptions confirmées) ; plus de réactivation ;
+  - l'utilisateur connecté n'est plus chargé avec `populate('association')` : les droits comparent de simples identifiants, `idDe()` disparaît ;
+  - une seule fonction de droits `peutGererAssociation` au lieu de quatre alias ;
+  - un seul helper « message flash + redirection » pour le front et le back-office (`controllers/outils.ts`) ;
+  - lecture API d'un événement ou d'une association sans `try/catch` silencieux ;
+  - validation faite uniquement par Mongoose (suppression d'express-validator) ;
+  - retrait des extras hors sujet : filtres par dates, export CSV, hash factice anti-timing, obligation JSON sur l'API ;
+  - dépendances inutilisées retirées (`method-override`, `ts-node`).
+- Tests adaptés (58 tests) et documentation mise à jour.
+
+**Décisions**
+
+- L'inscription garde son statut `annulee` : c'est la modification (Update) du CRUD des inscriptions dans l'API.
+- La réservation atomique de place (`$expr` sur `nbInscrits`) est conservée : c'est la garantie de capacité.
+
 ## Modèle pour les prochaines entrées
 
 ```

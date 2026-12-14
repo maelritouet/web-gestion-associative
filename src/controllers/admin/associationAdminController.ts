@@ -1,9 +1,8 @@
 import { Request, Response } from 'express';
 import * as associations from '../../services/associationService';
-import { enregistrerLogo, supprimerLogo } from '../../utils/fichiers';
 import { texte } from '../../utils/outils';
-import { traiterAction, traiterFormulaire } from './outilsAdmin';
-import type { StatutAssociation } from '../../models/Association';
+import { traiterAction, traiterFormulaire } from '../outils';
+import type { AssociationDoc, StatutAssociation } from '../../models/Association';
 
 /** Convertit les champs à plat du formulaire HTML en objet attendu par le modèle. */
 function donneesFormulaire(body: Record<string, unknown>) {
@@ -15,19 +14,20 @@ function donneesFormulaire(body: Record<string, unknown>) {
       telephone: texte(body.contactTelephone) ?? '',
       siteWeb: texte(body.contactSiteWeb) ?? '',
     },
+    logo: texte(body.logo) || null, // champ vide = pas de logo
     ...(body.statut !== undefined ? { statut: texte(body.statut) } : {}),
   };
 }
 
-function valeursDepuis(association: Record<string, any>) {
+function valeursDepuis(association: AssociationDoc) {
   return {
     nom: association.nom,
     description: association.description,
     contactEmail: association.contact?.email,
     contactTelephone: association.contact?.telephone,
     contactSiteWeb: association.contact?.siteWeb,
-    statut: association.statut,
     logo: association.logo,
+    statut: association.statut,
   };
 }
 
@@ -43,16 +43,13 @@ export function formulaireCreation(_req: Request, res: Response): void {
 }
 
 export async function creer(req: Request, res: Response): Promise<void> {
-  let logo: string | null = null;
   await traiterFormulaire(
     res,
     async () => {
-      if (req.file) logo = await enregistrerLogo(req.file);
-      const association = await associations.creer(req.utilisateur!, { ...donneesFormulaire(req.body), logo });
+      const association = await associations.creer(req.utilisateur!, donneesFormulaire(req.body));
       return { message: `Association « ${association.nom} » créée.`, redirection: '/admin/associations' };
     },
-    async (erreurs, status) => {
-      if (logo) await supprimerLogo(logo); // pas de fichier orphelin si la validation échoue
+    (erreurs, status) => {
       res.status(status).render('admin/association-form', { titre: 'Nouvelle association', association: null, valeurs: req.body, erreurs });
     }
   );
@@ -63,7 +60,7 @@ export async function formulaireModification(req: Request, res: Response): Promi
   res.render('admin/association-form', {
     titre: `Modifier ${association.nom}`,
     association,
-    valeurs: valeursDepuis(association.toObject()),
+    valeurs: valeursDepuis(association),
     erreurs: {},
   });
 }
@@ -71,24 +68,14 @@ export async function formulaireModification(req: Request, res: Response): Promi
 export async function modifier(req: Request, res: Response): Promise<void> {
   const id = String(req.params.id);
   const association = await associations.chargerModifiable(req.utilisateur!, id);
-  let logo: string | null = null;
   await traiterFormulaire(
     res,
     async () => {
-      const donnees: Record<string, unknown> = donneesFormulaire(req.body);
-      if (req.file) donnees.logo = logo = await enregistrerLogo(req.file);
-      else if (req.body.retirerLogo === 'on') donnees.logo = null;
-      const modifiee = await associations.modifier(req.utilisateur!, id, donnees);
+      const modifiee = await associations.modifier(req.utilisateur!, id, donneesFormulaire(req.body));
       return { message: `Association « ${modifiee.nom} » mise à jour.`, redirection: '/admin/associations' };
     },
-    async (erreurs, status) => {
-      if (logo) await supprimerLogo(logo);
-      res.status(status).render('admin/association-form', {
-        titre: `Modifier ${association.nom}`,
-        association,
-        valeurs: { ...req.body, logo: association.logo },
-        erreurs,
-      });
+    (erreurs, status) => {
+      res.status(status).render('admin/association-form', { titre: `Modifier ${association.nom}`, association, valeurs: req.body, erreurs });
     }
   );
 }

@@ -3,7 +3,7 @@ import * as utilisateurs from '../../services/utilisateurService';
 import { Association } from '../../models/Association';
 import { ROLES } from '../../models/Utilisateur';
 import { choisir, texte } from '../../utils/outils';
-import { traiterAction, traiterFormulaire } from './outilsAdmin';
+import { traiterAction, traiterFormulaire } from '../outils';
 
 const champsFormulaire = (body: Record<string, unknown>) =>
   choisir(body ?? {}, ['prenom', 'nom', 'email', 'motDePasse', 'role', 'association']);

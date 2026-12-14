@@ -23,7 +23,7 @@ erDiagram
         string nom "unique"
         string description
         object contact "email, telephone, siteWeb"
-        string logo "/uploads/xxx.png ou null"
+        string logo "URL https://… ou null"
         string statut "active | inactive"
     }
     EVENEMENT {
@@ -69,12 +69,12 @@ liaison avec index est plus adaptée qu'un tableau imbriqué qui grossirait sans
 | associations | `{ nom: 1 }` unique | Pas deux associations du même nom |
 | evenements | `{ statut: 1, date: 1 }` | Liste publique (publiés, triés par date) |
 | evenements | `{ association: 1 }` | Événements d'une association |
-| inscriptions | `{ utilisateur: 1, evenement: 1 }` **unique** | Règle « pas de double inscription », garantie par la base |
+| inscriptions | `{ utilisateur: 1, evenement: 1 }` **unique** sur les inscriptions `confirmee` (index partiel) | Règle « pas de double inscription », garantie par la base ; les annulées restent comme historique |
 | inscriptions | `{ evenement: 1 }` | Liste des inscrits |
 
 ## Validations Mongoose
 
-- Champs obligatoires avec messages en français, longueurs maximales, formats (email, téléphone, URL du site, chemin du logo).
+- Champs obligatoires avec messages en français, longueurs maximales, formats (email, téléphone, URL du site, URL du logo, mot de passe avec lettre et chiffre).
 - `capacite` : entier ≥ 1 et **≥ `nbInscrits`** (validateur personnalisé).
 - `Utilisateur.association` : obligatoire si `role = responsable`, interdite sinon (validation croisée).
 - `motDePasse` : 8 caractères minimum, validé **avant** le hachage (le hook `pre('save')` hache ensuite).

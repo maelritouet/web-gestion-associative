@@ -36,7 +36,7 @@ export function creerApp(options: { sessionStore?: Store } = {}): Express {
           // Attributs style="" autorisés (jauges de remplissage) : ils ne peuvent pas exécuter de script.
           'style-src-attr': ["'unsafe-inline'"],
           'font-src': ["'self'", 'https://fonts.gstatic.com'],
-          'img-src': ["'self'", 'data:'],
+          'img-src': ["'self'", 'data:', 'https:'], // logos des associations : URL externes en HTTPS
           'script-src': ["'self'"],
           'form-action': ["'self'"],
           'upgrade-insecure-requests': env.isProd ? [] : null,

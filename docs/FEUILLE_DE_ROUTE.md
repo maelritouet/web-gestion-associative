@@ -27,9 +27,9 @@ Répartition proposée pour un groupe de trois : **A** = données & API, **B** =
 ## Jalon 4 — Back-office ✅
 
 - [x] Tableau de bord (C)
-- [x] CRUD associations avec téléversement de logo, activation / désactivation (C)
+- [x] CRUD associations (logo par URL), activation / désactivation (C)
 - [x] CRUD événements, publication (C)
-- [x] Liste des inscrits, actions sur les inscriptions, export CSV (C)
+- [x] Liste des inscrits, annulation et suppression d’inscriptions (C)
 - [x] Gestion des comptes et des rôles (C)
 
 ## Jalon 5 — API REST ✅
@@ -49,6 +49,7 @@ Répartition proposée pour un groupe de trois : **A** = données & API, **B** =
 - [ ] Email de confirmation d'inscription / rappel la veille
 - [ ] Mot de passe oublié (lien de réinitialisation)
 - [ ] Image de couverture pour les événements
+- [ ] Téléversement du logo (au lieu d'une URL) et export CSV des inscrits
 - [ ] Un responsable pour plusieurs associations
 - [ ] Intégration continue (GitHub Actions : `npm run typecheck && npm test`)
 - [ ] Déploiement (Render / Railway + MongoDB Atlas)

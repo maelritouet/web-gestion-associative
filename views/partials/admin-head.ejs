@@ -7,7 +7,7 @@
     </a>
     <p class="admin__qui">
       <%= utilisateur.prenom %> <%= utilisateur.nom %><br>
-      <small><%= utilisateur.role === 'admin' ? 'Administrateur' : 'Responsable de ' + (utilisateur.association ? utilisateur.association.nom : '—') %></small>
+      <small><%= utilisateur.role === 'admin' ? 'Administrateur' : 'Responsable de ' + (nomAssociation || '—') %></small>
     </p>
     <nav class="admin__nav" aria-label="Back-office">
       <a href="/admin" class="<%= cheminCourant === '/admin' ? 'actif' : '' %>">Tableau de bord</a>

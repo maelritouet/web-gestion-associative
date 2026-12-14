@@ -8,7 +8,7 @@ import { estAdmin } from '../../services/permissions';
 export async function tableauDeBord(req: Request, res: Response): Promise<void> {
   const acteur = req.utilisateur!;
   const admin = estAdmin(acteur);
-  const filtreEvenements = admin ? {} : { association: acteur.association?._id };
+  const filtreEvenements = admin ? {} : { association: acteur.association };
   const idsEvenements = await Evenement.find(filtreEvenements).distinct('_id');
 
   const [nbEvenements, nbPublies, nbInscriptions, nbAssociations, nbUtilisateurs, prochains] = await Promise.all([

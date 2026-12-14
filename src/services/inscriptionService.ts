@@ -1,8 +1,7 @@
 import { Types } from 'mongoose';
 import { Evenement } from '../models/Evenement';
-import { Association } from '../models/Association';
-import { Inscription, InscriptionDoc, StatutInscription } from '../models/Inscription';
-import { Acteur, peutGererInscription, peutVoirInscrits, estAdmin } from './permissions';
+import { Inscription, InscriptionDoc } from '../models/Inscription';
+import { Acteur, peutGererAssociation, peutGererInscription, estAdmin } from './permissions';
 import { conflit, interdit, nonTrouve, requeteInvalide } from './erreurs';
 import { estIdValide } from '../utils/outils';
 
@@ -15,12 +14,11 @@ type Id = Types.ObjectId | string;
  * Résultat : impossible de dépasser la capacité, même avec 100 clics simultanés.
  */
 async function reserverPlace(evenementId: Id): Promise<boolean> {
-  const resultat = await Evenement.findOneAndUpdate(
+  const resultat = await Evenement.updateOne(
     { _id: evenementId, statut: 'publie', $expr: { $lt: ['$nbInscrits', '$capacite'] } },
-    { $inc: { nbInscrits: 1 } },
-    { new: true }
+    { $inc: { nbInscrits: 1 } }
   );
-  return resultat !== null;
+  return resultat.modifiedCount === 1;
 }
 
 async function libererPlace(evenementId: Id): Promise<void> {
@@ -28,58 +26,38 @@ async function libererPlace(evenementId: Id): Promise<void> {
   await Evenement.updateOne({ _id: evenementId, nbInscrits: { $gt: 0 } }, { $inc: { nbInscrits: -1 } });
 }
 
-/** Vérifie qu'un événement est ouvert aux inscriptions et le renvoie. */
-async function evenementOuvert(evenementId: Id) {
-  if (!estIdValide(String(evenementId))) throw nonTrouve('Événement');
-  const evenement = await Evenement.findById(evenementId);
-  if (!evenement || evenement.statut !== 'publie') throw nonTrouve('Événement');
-
-  const association = await Association.findById(evenement.association).select('statut');
-  if (!association || association.statut !== 'active') {
-    throw requeteInvalide("L'association organisatrice n'est plus active : inscriptions fermées");
-  }
-  if (evenement.date.getTime() < Date.now()) {
-    throw requeteInvalide('Cet événement est déjà passé : inscriptions fermées');
-  }
-  return evenement;
-}
-
 /**
  * Inscrit un utilisateur à un événement.
  * Règles : événement publié, à venir, association active, pas de double inscription,
- * capacité maximale respectée. Une inscription annulée est réactivée.
+ * capacité maximale respectée.
  */
-export async function inscrire(utilisateurId: Id, evenementId: Id): Promise<InscriptionDoc> {
-  const evenement = await evenementOuvert(evenementId);
+export async function inscrire(utilisateurId: Id, evenementId: string): Promise<InscriptionDoc> {
+  if (!estIdValide(evenementId)) throw nonTrouve('Événement');
+  const evenement = await Evenement.findById(evenementId).populate('association', 'statut');
+  if (!evenement || evenement.statut !== 'publie') throw nonTrouve('Événement');
+  if ((evenement.association as unknown as { statut?: string } | null)?.statut !== 'active') {
+    throw requeteInvalide("L'association organisatrice n'est plus active : inscriptions fermées");
+  }
+  if (evenement.date.getTime() < Date.now()) throw requeteInvalide('Cet événement est déjà passé : inscriptions fermées');
 
-  const existante = await Inscription.findOne({ utilisateur: utilisateurId, evenement: evenement._id });
-  if (existante?.statut === 'confirmee') throw conflit('Vous êtes déjà inscrit(e) à cet événement');
-
+  const dejaInscrit = () => conflit('Vous êtes déjà inscrit(e) à cet événement');
+  if (await Inscription.exists({ utilisateur: utilisateurId, evenement: evenement._id, statut: 'confirmee' })) {
+    throw dejaInscrit();
+  }
   if (!(await reserverPlace(evenement._id))) throw conflit('Cet événement est complet');
 
   try {
-    if (existante) {
-      // Réactivation conditionnelle : si une autre requête l'a déjà réactivée, on obtient null.
-      const reactivee = await Inscription.findOneAndUpdate(
-        { _id: existante._id, statut: 'annulee' },
-        { statut: 'confirmee', dateInscription: new Date() },
-        { new: true }
-      );
-      if (!reactivee) throw conflit('Vous êtes déjà inscrit(e) à cet événement');
-      return reactivee;
-    }
     return await Inscription.create({ utilisateur: utilisateurId, evenement: evenement._id });
   } catch (err) {
-    // La place a été réservée mais l'inscription a échoué : on la rend (compensation).
+    // La place a été réservée mais l'inscription a échoué : on la rend.
     await libererPlace(evenement._id);
-    if ((err as { code?: number }).code === 11000) {
-      throw conflit('Vous êtes déjà inscrit(e) à cet événement');
-    }
+    // Code 11000 = index unique : deux requêtes simultanées du même utilisateur.
+    if ((err as { code?: number }).code === 11000) throw dejaInscrit();
     throw err;
   }
 }
 
-/** Annule une inscription confirmée et libère la place. */
+/** Annule une inscription confirmée (elle reste en base pour l'historique) et libère la place. */
 export async function annuler(inscription: InscriptionDoc): Promise<InscriptionDoc> {
   const annulee = await Inscription.findOneAndUpdate(
     { _id: inscription._id, statut: 'confirmee' },
@@ -97,14 +75,6 @@ export async function supprimer(inscription: InscriptionDoc): Promise<void> {
   if (supprimee?.statut === 'confirmee') await libererPlace(supprimee.evenement);
 }
 
-/** Change le statut d'une inscription (confirmee <-> annulee) en respectant les règles. */
-export async function changerStatut(inscription: InscriptionDoc, statut: StatutInscription): Promise<InscriptionDoc> {
-  if (statut === inscription.statut) return inscription;
-  if (statut === 'annulee') return annuler(inscription);
-  if (statut === 'confirmee') return inscrire(inscription.utilisateur, inscription.evenement);
-  throw requeteInvalide('Statut inconnu');
-}
-
 /** Charge une inscription et vérifie que l'acteur a le droit d'agir dessus. */
 export async function chargerAutorisee(acteur: Acteur, inscriptionId: string): Promise<InscriptionDoc> {
   if (!estIdValide(inscriptionId)) throw nonTrouve('Inscription');
@@ -116,41 +86,38 @@ export async function chargerAutorisee(acteur: Acteur, inscriptionId: string): P
 }
 
 /** Inscriptions de l'utilisateur, avec l'événement et son association. */
-export function mesInscriptions(utilisateurId: Id, statut?: StatutInscription) {
-  return Inscription.find({ utilisateur: utilisateurId, ...(statut ? { statut } : {}) })
-    .populate({ path: 'evenement', populate: { path: 'association', select: 'nom logo' } })
+export function mesInscriptions(utilisateurId: Id) {
+  return Inscription.find({ utilisateur: utilisateurId })
+    .populate({ path: 'evenement', populate: { path: 'association', select: 'nom' } })
     .sort({ dateInscription: -1 });
 }
 
-/** Statut de l'utilisateur pour un événement (pour afficher le bon bouton). */
+/** Inscription confirmée de l'utilisateur pour un événement (pour afficher le bon bouton). */
 export function inscriptionDe(utilisateurId: Id, evenementId: Id) {
-  return Inscription.findOne({ utilisateur: utilisateurId, evenement: evenementId });
+  return Inscription.findOne({ utilisateur: utilisateurId, evenement: evenementId, statut: 'confirmee' });
 }
 
 /** Liste des inscrits d'un événement (back-office / API), réservée aux gestionnaires. */
-export async function listerInscrits(acteur: Acteur, evenementId: string, statut?: StatutInscription) {
+export async function listerInscrits(acteur: Acteur, evenementId: string) {
   if (!estIdValide(evenementId)) throw nonTrouve('Événement');
   const evenement = await Evenement.findById(evenementId).populate('association', 'nom');
   if (!evenement) throw nonTrouve('Événement');
-  if (!peutVoirInscrits(acteur, evenement.association._id)) throw interdit();
+  if (!peutGererAssociation(acteur, evenement.association._id)) throw interdit();
 
-  const inscriptions = await Inscription.find({ evenement: evenement._id, ...(statut ? { statut } : {}) })
+  const inscriptions = await Inscription.find({ evenement: evenement._id })
     .populate('utilisateur', 'prenom nom email')
     .sort({ statut: 1, dateInscription: 1 });
   return { evenement, inscriptions };
 }
 
-/** Liste filtrable pour l'API : un admin voit tout, les autres seulement leurs inscriptions. */
-export async function listerPourApi(acteur: Acteur, filtres: { evenement?: string; statut?: string }) {
+/** Liste pour l'API : un admin voit tout, un gestionnaire les inscrits de ses événements, les autres les leurs. */
+export async function listerPourApi(acteur: Acteur, evenementId?: string) {
   const requete: Record<string, unknown> = {};
-  if (filtres.statut === 'confirmee' || filtres.statut === 'annulee') requete.statut = filtres.statut;
-
-  if (filtres.evenement) {
-    if (!estIdValide(filtres.evenement)) throw requeteInvalide('Identifiant d’événement invalide');
-    requete.evenement = filtres.evenement;
-    const evenement = await Evenement.findById(filtres.evenement).select('association');
-    // Un gestionnaire de l'association voit tous les inscrits ; sinon on restreint à soi.
-    if (!evenement || !peutVoirInscrits(acteur, evenement.association)) requete.utilisateur = acteur._id;
+  if (evenementId) {
+    if (!estIdValide(evenementId)) throw requeteInvalide('Identifiant d’événement invalide');
+    requete.evenement = evenementId;
+    const evenement = await Evenement.findById(evenementId).select('association');
+    if (!evenement || !peutGererAssociation(acteur, evenement.association)) requete.utilisateur = acteur._id;
   } else if (!estAdmin(acteur)) {
     requete.utilisateur = acteur._id;
   }

@@ -1,5 +1,4 @@
 import { Request, Response, NextFunction } from 'express';
-import multer from 'multer';
 import { ErreurHttp } from '../services/erreurs';
 import { normaliserErreur } from '../utils/outils';
 import { env } from '../config/env';
@@ -16,9 +15,7 @@ export function routeIntrouvable(_req: Request, _res: Response, next: NextFuncti
  */
 export function gestionnaireErreurs(err: unknown, req: Request, res: Response, _next: NextFunction): void {
   let erreur: ErreurHttp;
-  if (err instanceof multer.MulterError) {
-    erreur = new ErreurHttp(400, err.code === 'LIMIT_FILE_SIZE' ? 'Le fichier dépasse 2 Mo' : 'Fichier refusé');
-  } else if ((err as { type?: string })?.type === 'entity.parse.failed') {
+  if ((err as { type?: string })?.type === 'entity.parse.failed') {
     erreur = new ErreurHttp(400, 'Corps JSON mal formé');
   } else {
     erreur = normaliserErreur(err);

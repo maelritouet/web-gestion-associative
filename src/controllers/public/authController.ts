@@ -1,6 +1,5 @@
 import { Request, Response } from 'express';
 import * as utilisateurs from '../../services/utilisateurService';
-import { erreursDeValidation } from '../../middlewares/validation';
 import { normaliserErreur, choisir } from '../../utils/outils';
 import { ouvrirSession, fermerSession, cheminInterne } from '../../utils/session';
 import { ErreurHttp } from '../../services/erreurs';
@@ -13,13 +12,8 @@ export function afficherInscription(req: Request, res: Response): void {
 }
 
 export async function inscrire(req: Request, res: Response): Promise<void> {
-  const erreurs = erreursDeValidation(req);
-  if (erreurs) {
-    res.status(400).render('public/inscription', { titre: 'Créer un compte', valeurs: valeursSansMotDePasse(req), erreurs });
-    return;
-  }
   try {
-    const utilisateur = await utilisateurs.inscrire(req.body);
+    const utilisateur = await utilisateurs.inscrire(req.body ?? {});
     await ouvrirSession(req, String(utilisateur._id));
     res.flash('succes', `Bienvenue ${utilisateur.prenom} ! Votre compte a été créé.`);
     res.redirect('/evenements');
@@ -40,14 +34,9 @@ export function afficherConnexion(req: Request, res: Response): void {
 }
 
 export async function connecter(req: Request, res: Response): Promise<void> {
-  const erreurs = erreursDeValidation(req);
   const valeurs = { email: req.body?.email ?? '' };
-  if (erreurs) {
-    res.status(400).render('public/connexion', { titre: 'Connexion', valeurs, erreurs });
-    return;
-  }
   try {
-    const utilisateur = await utilisateurs.authentifier(req.body.email, req.body.motDePasse);
+    const utilisateur = await utilisateurs.authentifier(req.body?.email, req.body?.motDePasse);
     const retour = await ouvrirSession(req, String(utilisateur._id));
     res.flash('succes', `Bonjour ${utilisateur.prenom} !`);
     res.redirect(cheminInterne(retour, utilisateur.role === 'etudiant' ? '/' : '/admin'));

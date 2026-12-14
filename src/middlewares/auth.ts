@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { Utilisateur } from '../models/Utilisateur';
+import { Association } from '../models/Association';
 import { accedeAuBackOffice, estAdmin } from '../services/permissions';
 import { ErreurHttp } from '../services/erreurs';
 
@@ -13,9 +14,12 @@ export async function chargerUtilisateur(req: Request, res: Response, next: Next
   req.utilisateur = null;
   const id = req.session.utilisateurId;
   if (id) {
-    req.utilisateur = await Utilisateur.findById(id).populate('association', 'nom statut');
+    req.utilisateur = await Utilisateur.findById(id);
     if (!req.utilisateur) delete req.session.utilisateurId; // compte supprimé entre-temps
   }
+  // Nom de l'association gérée, pour l'afficher dans les en-têtes (responsables uniquement).
+  const associationId = req.utilisateur?.association;
+  res.locals.nomAssociation = associationId ? (await Association.findById(associationId).select('nom'))?.nom : null;
   res.locals.utilisateur = req.utilisateur;
   res.locals.estAdmin = estAdmin(req.utilisateur);
   res.locals.accedeAuBackOffice = accedeAuBackOffice(req.utilisateur);

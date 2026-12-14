@@ -3,7 +3,6 @@ import * as auth from '../controllers/public/authController';
 import * as site from '../controllers/public/siteController';
 import * as inscriptions from '../controllers/public/inscriptionController';
 import { exigerConnexion } from '../middlewares/auth';
-import { reglesConnexion, reglesInscription } from '../middlewares/validation';
 import { limiteurAuth } from '../middlewares/limiteur';
 import { verifierCsrf } from '../middlewares/securite';
 
@@ -15,9 +14,9 @@ router.get('/', site.accueil);
 
 // Authentification
 router.get('/inscription', auth.afficherInscription);
-router.post('/inscription', limiteurAuth, reglesInscription, auth.inscrire);
+router.post('/inscription', limiteurAuth, auth.inscrire);
 router.get('/connexion', auth.afficherConnexion);
-router.post('/connexion', limiteurAuth, reglesConnexion, auth.connecter);
+router.post('/connexion', limiteurAuth, auth.connecter);
 router.post('/deconnexion', auth.deconnecter);
 router.get('/profil', exigerConnexion, auth.afficherProfil);
 router.post('/profil', exigerConnexion, auth.modifierProfil);

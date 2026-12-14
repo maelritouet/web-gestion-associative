@@ -42,6 +42,7 @@ const utilisateurSchema = new Schema<IUtilisateur, UtilisateurModel, IUtilisateu
       type: String,
       required: [true, 'Le mot de passe est obligatoire'],
       minlength: [MOT_DE_PASSE_MIN, `Le mot de passe doit contenir au moins ${MOT_DE_PASSE_MIN} caractères`],
+      match: [/(?=.*[A-Za-z])(?=.*\d)/, 'Le mot de passe doit contenir au moins une lettre et un chiffre'],
       select: false,
     },
     role: { type: String, enum: { values: ROLES, message: 'Rôle inconnu' }, default: 'etudiant' },

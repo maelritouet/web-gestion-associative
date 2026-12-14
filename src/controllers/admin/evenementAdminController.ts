@@ -5,9 +5,8 @@ import * as inscriptions from '../../services/inscriptionService';
 import type { StatutEvenement } from '../../models/Evenement';
 import { texte, versInputDate } from '../../utils/outils';
 import { estAdmin } from '../../services/permissions';
-import { traiterAction, traiterFormulaire } from './outilsAdmin';
-import { cheminInterne } from '../../utils/session';
-import { ErreurHttp } from '../../services/erreurs';
+import { traiterAction, traiterFormulaire } from '../outils';
+import { nonTrouve } from '../../services/erreurs';
 
 function donneesFormulaire(body: Record<string, unknown>) {
   const date = texte(body.date);
@@ -46,7 +45,7 @@ export async function formulaireCreation(req: Request, res: Response): Promise<v
   res.render('admin/evenement-form', {
     titre: 'Nouvel événement',
     evenement: null,
-    valeurs: { statut: 'brouillon', capacite: 50, association: req.utilisateur!.association?._id?.toString() },
+    valeurs: { statut: 'brouillon', capacite: 50, association: String(req.utilisateur!.association ?? '') },
     erreurs: {},
     ...(await contexteFormulaire(req)),
   });
@@ -105,7 +104,7 @@ export async function modifier(req: Request, res: Response): Promise<void> {
 
 export async function changerStatut(req: Request, res: Response): Promise<void> {
   const statut = texte(req.body.statut) as StatutEvenement;
-  await traiterAction(req, res, cheminInterne(req.body.retour, '/admin/evenements'), async () => {
+  await traiterAction(req, res, '/admin/evenements', async () => {
     const evenement = await evenements.changerStatut(req.utilisateur!, String(req.params.id), statut);
     return `Événement « ${evenement.titre} » ${statut === 'publie' ? 'publié' : 'repassé en brouillon'}.`;
   });
@@ -123,44 +122,16 @@ export async function inscrits(req: Request, res: Response): Promise<void> {
   res.render('admin/inscrits', { titre: `Inscrits — ${evenement.titre}`, evenement, inscriptions: liste });
 }
 
-/**
- * Neutralise l'injection de formules CSV : une cellule commençant par = + - @ serait exécutée
- * comme formule par Excel/LibreOffice. On la préfixe d'une apostrophe et on échappe les guillemets.
- */
-function celluleCsv(valeur: unknown): string {
-  let s = String(valeur ?? '');
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return `"${s.replace(/"/g, '""')}"`;
-}
-
-export async function exporterCsv(req: Request, res: Response): Promise<void> {
-  const { evenement, inscriptions: liste } = await inscriptions.listerInscrits(req.utilisateur!, String(req.params.id), 'confirmee');
-  const lignes = [['Prénom', 'Nom', 'Email', "Date d'inscription"].map(celluleCsv).join(';')];
-  for (const i of liste) {
-    const u = i.utilisateur as unknown as { prenom: string; nom: string; email: string } | null;
-    if (!u) continue;
-    lignes.push([u.prenom, u.nom, u.email, i.dateInscription.toISOString()].map(celluleCsv).join(';'));
-  }
-  const nomFichier = `inscrits-${evenement._id}.csv`;
-  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="${nomFichier}"`);
-  res.send('﻿' + lignes.join('\r\n')); // BOM : accents corrects à l'ouverture dans Excel
-}
-
-/** Actions d'un gestionnaire sur une inscription (annuler, réactiver, supprimer). */
+/** Actions d'un gestionnaire sur une inscription (annuler, supprimer). */
 export async function actionInscription(req: Request, res: Response): Promise<void> {
   const action = String(req.params.action);
-  if (!['annuler', 'reactiver', 'supprimer'].includes(action)) throw new ErreurHttp(404, 'Action inconnue');
+  if (action !== 'annuler' && action !== 'supprimer') throw nonTrouve('Action');
   const inscription = await inscriptions.chargerAutorisee(req.utilisateur!, String(req.params.id));
   const retour = `/admin/evenements/${inscription.evenement}/inscrits`;
   await traiterAction(req, res, retour, async () => {
     if (action === 'annuler') {
       await inscriptions.annuler(inscription);
       return 'Inscription annulée.';
-    }
-    if (action === 'reactiver') {
-      await inscriptions.changerStatut(inscription, 'confirmee');
-      return 'Inscription réactivée.';
     }
     await inscriptions.supprimer(inscription);
     return 'Inscription supprimée.';

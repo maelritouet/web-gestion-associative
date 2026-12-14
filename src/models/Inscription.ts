@@ -17,7 +17,7 @@ export type InscriptionDoc = HydratedDocument<IInscription>;
 /**
  * Table de liaison N–N entre Utilisateur et Evenement.
  * Une annulation conserve le document (statut "annulee") pour garder l'historique ;
- * une réinscription réactive ce même document.
+ * une réinscription crée simplement une nouvelle inscription.
  */
 const inscriptionSchema = new Schema<IInscription>(
   {
@@ -33,8 +33,11 @@ const inscriptionSchema = new Schema<IInscription>(
   { timestamps: true, toJSON: { versionKey: false } }
 );
 
-// Règle métier garantie par la base : un utilisateur = au plus UNE inscription par événement,
-// même si deux requêtes arrivent exactement en même temps.
-inscriptionSchema.index({ utilisateur: 1, evenement: 1 }, { unique: true });
+// Règle métier garantie par la base : un utilisateur = au plus UNE inscription CONFIRMÉE par événement,
+// même si deux requêtes arrivent exactement en même temps (les annulées ne comptent pas).
+inscriptionSchema.index(
+  { utilisateur: 1, evenement: 1 },
+  { unique: true, partialFilterExpression: { statut: 'confirmee' } }
+);
 
 export const Inscription = model<IInscription>('Inscription', inscriptionSchema);
