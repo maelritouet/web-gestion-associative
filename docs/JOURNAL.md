@@ -59,6 +59,18 @@ Format : date, ce qui a été fait, problèmes rencontrés et décisions prises.
   - lecture API d'un événement ou d'une association sans `try/catch` silencieux ;
   - validation faite uniquement par Mongoose (suppression d'express-validator) ;
   - retrait des extras hors sujet : filtres par dates, export CSV, hash factice anti-timing, obligation JSON sur l'API ;
+
+## 2026-12-14 (suite) — Alignement complet sur les TPs (JWT, express-validator, ESLint) et finitions UI
+
+**Réalisé**
+
+- **API REST stateless avec JWT (`jsonwebtoken`)** : génération de jetons HS256 (`expiresIn: '1h'`), route `POST /api/auth/renouveler`, middleware `authentifierJwt` (`Authorization: Bearer <token>`) et contrôle des rôles au niveau des routes (`exigerAdmin`, `exigerBackOffice`) en plus des services.
+- **Validation côté serveur (`express-validator`)** : ajout de `src/validators/authValidator.ts`, `ressourcesValidator.ts` et `valider.ts` (rejet explicite des types invalides et tentatives d'injection NoSQL avant d'atteindre les contrôleurs).
+- **Qualité de code** : configuration ESLint (`eslint.config.mjs`) + Prettier (`.prettierrc`), scripts `npm run lint` et `npm run format`, suppression de l'avertissement Mongoose `new: true` → `returnDocument: 'after'`.
+- **Ergonomie et accessibilité (suite à revue visuelle)** :
+  - Contraste corrigé en thème sombre (`--sur-outremer`, liens visités, vignettes initiales d'associations sur fond fixe `#1b2440`).
+  - Tri chronologique sur « Mes inscriptions », affichage de l'année sur les tickets d'une autre année, bouton `Se réinscrire` différencié, lien `Effacer` sur `/associations` et lien `Inscrits` explicite dans `/admin/evenements`.
+  - Meilleure réactivité mobile (`minmax(0, 1fr)` sur la grille admin, navigation plus compacte, alignement des cartes KPI).
   - dépendances inutilisées retirées (`method-override`, `ts-node`).
 - Tests adaptés (58 tests) et documentation mise à jour.
 

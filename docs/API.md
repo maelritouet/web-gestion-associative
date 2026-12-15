@@ -1,10 +1,13 @@
 # API REST
 
-Base : `/api`. Corps et réponses en JSON. L'authentification utilise le **même cookie de session** que le
-site : après `POST /api/auth/connexion`, renvoyer le cookie `vie-asso.sid` à chaque requête.
+Base : `/api`. Corps et réponses en JSON. L'authentification est **stateless par jeton JWT** :
+`POST /api/auth/connexion` (ou `/inscription`) renvoie un jeton `token` signé (algorithme HS256, valable `JWT_EXPIRATION`, `1h` par défaut), à renvoyer dans l'en-tête HTTP :
 
-Envoyer les corps avec l'en-tête `Content-Type: application/json`. Le cookie de session est en
-`SameSite=Lax` : le navigateur ne l'envoie pas sur un `POST` venant d'un autre site.
+```
+Authorization: Bearer <token>
+```
+
+Envoyer les corps avec l'en-tête `Content-Type: application/json`. Les entrées sont validées côté serveur avec `express-validator` avant d'atteindre les services.
 
 ## Codes de réponse
 
@@ -21,9 +24,9 @@ Envoyer les corps avec l'en-tête `Content-Type: application/json`. Le cookie de
 
 | Méthode | Route | Corps | Réponse |
 |---|---|---|---|
-| POST | `/auth/inscription` | `{ prenom, nom, email, motDePasse }` | 201 + utilisateur (rôle toujours `etudiant`) |
-| POST | `/auth/connexion` | `{ email, motDePasse }` | 200 + utilisateur |
-| POST | `/auth/deconnexion` | — | 204 |
+| POST | `/auth/inscription` | `{ prenom, nom, email, motDePasse }` | 201 + `{ type, expiration, token, utilisateur }` (rôle toujours `etudiant`) |
+| POST | `/auth/connexion` | `{ email, motDePasse }` | 200 + `{ type, expiration, token, utilisateur }` |
+| POST | `/auth/renouveler` | — (en-tête `Bearer <token>`) | 200 + nouveau `{ type, expiration, token, utilisateur }` |
 | GET | `/auth/moi` | — | utilisateur connecté |
 
 ## Utilisateurs
@@ -73,14 +76,15 @@ Réponse de la liste : `{ "donnees": [...], "total": 12, "page": 1, "pages": 2 }
 ## Exemple avec curl
 
 ```bash
-# Connexion (le cookie est stocké dans cookies.txt)
-curl -c cookies.txt -H 'Content-Type: application/json' \
-  -d '{"email":"etudiant@isen.example","motDePasse":"Motdepasse1"}' http://localhost:3000/api/auth/connexion
+# Connexion : récupère le jeton JWT
+TOKEN=$(curl -s -H 'Content-Type: application/json' \
+  -d '{"email":"etudiant@isen.example","motDePasse":"Motdepasse1"}' \
+  http://localhost:3000/api/auth/connexion | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log(JSON.parse(d).token))")
 
 # Événements sportifs à venir
 curl 'http://localhost:3000/api/evenements?categorie=sport'
 
-# S'inscrire
-curl -b cookies.txt -H 'Content-Type: application/json' \
+# S'inscrire avec le jeton Bearer
+curl -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"evenement":"<id>"}' http://localhost:3000/api/inscriptions
 ```
