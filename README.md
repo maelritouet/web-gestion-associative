@@ -124,3 +124,28 @@ et les pages HTML du site et du back-office (CSRF, redirections, formulaires du 
 - [Référence de l'API](docs/API.md)
 - [Feuille de route](docs/FEUILLE_DE_ROUTE.md)
 - [Journal de suivi](docs/JOURNAL.md)
+
+1. Thibault (toi) — Logique métier, Front public & Design
+Dossiers / fichiers :
+Services cœur : src/services/inscriptionService.ts, src/services/evenementService.ts, src/services/permissions.ts, src/services/erreurs.ts
+Front public : src/controllers/public/, src/routes/publicRoutes.ts
+Vues & CSS/JS : views/public/, views/partials/ (head.ejs, foot.ejs, ticket.ejs, flash.ejs, pagination.ejs), public/css/style.css, public/js/app.js
+Tests : tests/inscriptions.test.ts, tests/permissions.test.ts, partie front de tests/site.test.ts
+Branche GitHub : thibault/front-public-metier
+Ce que tu expliques à l'oral : architecture MVC + couche services/, réservation atomique anti-dépassement de capacité (nbInscrits + $expr), recherche/filtres/pagination, parcours étudiant (inscription, annulation, réinscription) et design « ticket » responsive + accessibilité.
+2. Mael — Base de données, Sécurité, Validation & API REST (/api)
+Dossiers / fichiers :
+Modèles & config : src/config/, src/models/ (Utilisateur, Association, Evenement, Inscription), src/scripts/
+Sécurité & JWT : src/utils/jwt.ts, src/middlewares/ (auth.ts, securite.ts, limiteur.ts, erreurs.ts)
+Validation & API : src/validators/, src/controllers/api/, src/routes/apiRoutes.ts
+Doc & tests : docs/API.md, docs/MODELE_DONNEES.md, tests/api.test.ts, tests/modeles.test.ts
+Branche GitHub : mael/api-jwt-securite
+Ce que Mael explique à l'oral : schéma Mongoose et relations (ref, populate, index unique partiel), hachage bcrypt, authentification JWT stateless (Bearer <token>) sur l'API vs session/CSRF sur le site, express-validator et gestion centralisée des erreurs.
+3. Shahan — Back-office (/admin), Gestion des droits & Qualité
+Dossiers / fichiers :
+Services gestion : src/services/associationService.ts, src/services/utilisateurService.ts
+Back-office : src/controllers/admin/, src/controllers/outils.ts, src/routes/adminRoutes.ts
+Vues admin : views/admin/, views/partials/ (admin-head.ejs, admin-foot.ejs, champ.ejs), views/erreur.ejs
+Qualité & suivi : eslint.config.mjs, .prettierrc, README.md, docs/CAHIER_DES_CHARGES.md, docs/FEUILLE_DE_ROUTE.md, docs/JOURNAL.md, partie back-office de tests/site.test.ts
+Branche GitHub : shahan/backoffice-qualite
+Ce que Shahan explique à l'oral : séparation front / back-office, gestion des droits (admin global vs responsable limité à son association), garde-fous métier (dernier admin, suppression d'association bloquée si liée), ESLint/Prettier et suivi de projet.
