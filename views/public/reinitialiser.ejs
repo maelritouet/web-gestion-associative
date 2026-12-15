@@ -1,0 +1,10 @@
+<%- include('../partials/head') %>
+<section class="carte-formulaire">
+  <h1>Nouveau mot de passe</h1>
+  <form method="post" action="/reinitialiser/<%= jeton %>" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include('../partials/champ', { nom: 'motDePasse', libelle: 'Nouveau mot de passe', type: 'password', erreur: erreurs.motDePasse, requis: true, aide: '8 caractères minimum, avec au moins une lettre et un chiffre.', attrs: 'autocomplete="new-password" autofocus' }) %>
+    <button class="bouton bouton--plein" type="submit">Enregistrer</button>
+  </form>
+</section>
+<%- include('../partials/foot') %>

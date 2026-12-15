@@ -21,6 +21,12 @@ router.post('/deconnexion', auth.deconnecter);
 router.get('/profil', exigerConnexion, auth.afficherProfil);
 router.post('/profil', exigerConnexion, auth.modifierProfil);
 
+// Mot de passe oublié : demande d'un lien, puis choix du nouveau mot de passe
+router.get('/mot-de-passe-oublie', auth.afficherMotDePasseOublie);
+router.post('/mot-de-passe-oublie', limiteurAuth, auth.demanderReinitialisation);
+router.get('/reinitialiser/:jeton', auth.afficherReinitialisation);
+router.post('/reinitialiser/:jeton', limiteurAuth, auth.reinitialiser);
+
 // Consultation
 router.get('/associations', site.listerAssociations);
 router.get('/associations/:id', site.afficherAssociation);

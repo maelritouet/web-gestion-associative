@@ -1,7 +1,6 @@
 # Vie associative ISEN
 
-Application web pour la vie associative et les événements de l'école. C'est le projet fil rouge
-du cours de Développement Web (2026-2027), écrit en TypeScript avec Node.js, Express, MongoDB et Mongoose.
+Application web pour la vie associative et les événements de l'école.
 
 Elle se compose de trois parties :
 
@@ -19,7 +18,7 @@ Prérequis : **Node.js 20+**.
 
 ```bash
 npm install
-npm run demo        # MongoDB en mémoire + données de démo, rien d'autre à installer
+npm run demo       
 ```
 
 Ouvrir ensuite <http://localhost:3000>. Les comptes de démo ont tous le mot de passe `Motdepasse1` :
@@ -124,7 +123,6 @@ Services cœur : src/services/inscriptionService.ts, src/services/evenementServi
 Front public : src/controllers/public/, src/routes/publicRoutes.ts
 Vues & CSS/JS : views/public/, views/partials/ (head.ejs, foot.ejs, ticket.ejs, flash.ejs, pagination.ejs), public/css/style.css, public/js/app.js
 Tests : tests/inscriptions.test.ts, tests/permissions.test.ts, partie front de tests/site.test.ts
-Branche GitHub : thibault/front-public-metier
 
 2. Mael — Base de données, Sécurité, Validation & API REST (/api)
 Dossiers / fichiers :

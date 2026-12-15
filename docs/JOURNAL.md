@@ -78,12 +78,3 @@ Format : date, ce qui a été fait, problèmes rencontrés et décisions prises.
 
 - L'inscription garde son statut `annulee` : c'est la modification (Update) du CRUD des inscriptions dans l'API.
 - La réservation atomique de place (`$expr` sur `nbInscrits`) est conservée : c'est la garantie de capacité.
-
-## Modèle pour les prochaines entrées
-
-```
-## AAAA-MM-JJ — Titre
-**Réalisé** : …
-**Problèmes / décisions** : …
-**Prochaine étape** : …
-```

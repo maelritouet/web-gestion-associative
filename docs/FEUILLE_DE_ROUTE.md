@@ -43,13 +43,3 @@ Répartition proposée pour un groupe de trois : **A** = données & API, **B** =
 - [x] Données de démonstration (`npm run seed`) et mode démo sans MongoDB (`npm run demo`) (A)
 - [x] README, schéma des données, journal de suivi (tous)
 
-## Jalon 7 — Évolutions possibles (backlog)
-
-- [ ] Liste d'attente automatique quand un événement est complet
-- [ ] Email de confirmation d'inscription / rappel la veille
-- [ ] Mot de passe oublié (lien de réinitialisation)
-- [ ] Image de couverture pour les événements
-- [ ] Téléversement du logo (au lieu d'une URL) et export CSV des inscrits
-- [ ] Un responsable pour plusieurs associations
-- [ ] Intégration continue (GitHub Actions : `npm run typecheck && npm test`)
-- [ ] Déploiement (Render / Railway + MongoDB Atlas)

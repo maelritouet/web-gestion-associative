@@ -1,0 +1,12 @@
+<%- include('../partials/head') %>
+<section class="carte-formulaire">
+  <h1>Mot de passe oublié</h1>
+  <p>Indiquez l'adresse email de votre compte : nous vous enverrons un lien pour choisir un nouveau mot de passe.</p>
+  <form method="post" action="/mot-de-passe-oublie" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include('../partials/champ', { nom: 'email', libelle: 'Email', type: 'email', valeur: valeurs.email, erreur: erreurs.email, requis: true, attrs: 'autocomplete="email" autofocus' }) %>
+    <button class="bouton bouton--plein" type="submit">Recevoir le lien</button>
+  </form>
+  <p class="carte-formulaire__bas"><a href="/connexion">Retour à la connexion</a></p>
+</section>
+<%- include('../partials/foot') %>

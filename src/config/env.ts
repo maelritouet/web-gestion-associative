@@ -12,11 +12,19 @@ if (nodeEnv === 'production') {
   if (jwtSecret.length < 32) throw new Error('JWT_SECRET doit contenir au moins 32 caractères en production');
 }
 
+const port = Number(process.env.PORT ?? 3000);
+
 export const env = {
   nodeEnv,
   isProd: nodeEnv === 'production',
   isTest: nodeEnv === 'test',
-  port: Number(process.env.PORT ?? 3000),
+  port,
+  /**
+   * Adresse publique du site, utilisée pour fabriquer les liens envoyés par email.
+   * Fixée ici et non lue dans la requête (en-tête Host) : sinon un attaquant pourrait
+   * faire pointer le lien de réinitialisation vers son propre site.
+   */
+  urlSite: (process.env.URL_SITE ?? `http://localhost:${port}`).replace(/\/$/, ''),
   mongoUri: process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/vie-associative',
   /** Signe le cookie de session du site (pages EJS). */
   sessionSecret: sessionSecret || 'secret-de-developpement-a-ne-pas-utiliser-en-production',

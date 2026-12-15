@@ -13,6 +13,10 @@ export interface IUtilisateur {
   role: Role;
   /** Association gérée : obligatoire pour un responsable, interdite sinon. */
   association?: Types.ObjectId | null;
+  /** Mot de passe oublié : empreinte SHA-256 du jeton envoyé par email (jamais le jeton lui-même). */
+  jetonReinitialisation?: string | null;
+  /** Date limite d'utilisation du jeton. */
+  jetonExpireLe?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -47,6 +51,9 @@ const utilisateurSchema = new Schema<IUtilisateur, UtilisateurModel, IUtilisateu
     },
     role: { type: String, enum: { values: ROLES, message: 'Rôle inconnu' }, default: 'etudiant' },
     association: { type: Schema.Types.ObjectId, ref: 'Association', default: null },
+    // Mot de passe oublié : select: false, comme le mot de passe, pour ne jamais les exposer.
+    jetonReinitialisation: { type: String, default: null, select: false },
+    jetonExpireLe: { type: Date, default: null, select: false },
   },
   { timestamps: true }
 );
@@ -70,11 +77,17 @@ utilisateurSchema.virtual('nomComplet').get(function () {
   return `${this.prenom} ${this.nom}`;
 });
 
-/** Sérialisation JSON (API) : on masque toujours le hash et la clé interne __v. */
+/** Sérialisation JSON (API) : on masque toujours le hash, le jeton de réinitialisation et la clé interne __v. */
 utilisateurSchema.set('toJSON', {
   virtuals: true,
   transform(_doc, ret) {
-    const { motDePasse: _hash, __v: _version, ...publicables } = ret as typeof ret & { motDePasse?: string };
+    const {
+      motDePasse: _hash,
+      jetonReinitialisation: _jeton,
+      jetonExpireLe: _expiration,
+      __v: _version,
+      ...publicables
+    } = ret as typeof ret & { motDePasse?: string };
     return publicables;
   },
 });

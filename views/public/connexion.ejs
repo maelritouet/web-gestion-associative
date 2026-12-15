@@ -8,6 +8,7 @@
     <%- include('../partials/champ', { nom: 'motDePasse', libelle: 'Mot de passe', type: 'password', erreur: erreurs.motDePasse, requis: true, attrs: 'autocomplete="current-password"' }) %>
     <button class="bouton bouton--plein" type="submit">Se connecter</button>
   </form>
+  <p class="carte-formulaire__bas"><a href="/mot-de-passe-oublie">Mot de passe oublié ?</a></p>
   <p class="carte-formulaire__bas">Pas encore de compte ? <a href="/inscription">Créer un compte</a></p>
 </section>
 <%- include('../partials/foot') %>

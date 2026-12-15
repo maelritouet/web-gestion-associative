@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { Utilisateur, UtilisateurDoc, ROLES } from '../models/Utilisateur';
 import { Association } from '../models/Association';
 import { Acteur, estAdmin, peutAccederAuCompte } from './permissions';
@@ -22,6 +23,46 @@ export async function authentifier(email: unknown, motDePasse: unknown): Promise
   }
   return utilisateur;
 }
+
+/* ------------------------------ Mot de passe oublié ------------------------------ */
+
+const DUREE_JETON_MS = 60 * 60 * 1000; // 1 heure
+
+/** On ne stocke que l'empreinte du jeton : une fuite de la base ne donne aucun lien utilisable. */
+const empreinte = (jeton: string) => crypto.createHash('sha256').update(jeton).digest('hex');
+
+/**
+ * Étape 1 : crée un jeton aléatoire à usage unique, valable 1 heure.
+ * Renvoie le jeton (à mettre dans le lien envoyé par email), ou null si l'email est inconnu.
+ */
+export async function creerJetonReinitialisation(email: unknown): Promise<{ jeton: string; email: string } | null> {
+  const utilisateur = await Utilisateur.findOne({ email: String(email ?? '').toLowerCase().trim() });
+  if (!utilisateur) return null;
+  const jeton = crypto.randomBytes(32).toString('hex'); // 64 caractères, impossible à deviner
+  utilisateur.set({ jetonReinitialisation: empreinte(jeton), jetonExpireLe: new Date(Date.now() + DUREE_JETON_MS) });
+  await utilisateur.save();
+  return { jeton, email: utilisateur.email };
+}
+
+/** Étape 2 : retrouve le compte qui possède ce jeton, s'il n'a pas expiré. */
+export async function trouverParJeton(jeton: unknown): Promise<UtilisateurDoc> {
+  const utilisateur = await Utilisateur.findOne({
+    jetonReinitialisation: empreinte(String(jeton ?? '')),
+    jetonExpireLe: { $gt: new Date() },
+  });
+  if (!utilisateur) throw requeteInvalide('Ce lien est invalide ou a expiré. Faites une nouvelle demande.');
+  return utilisateur;
+}
+
+/** Étape 3 : enregistre le nouveau mot de passe (haché par le modèle) et efface le jeton : il ne resservira pas. */
+export async function reinitialiserMotDePasse(jeton: unknown, motDePasse: unknown): Promise<UtilisateurDoc> {
+  const utilisateur = await trouverParJeton(jeton);
+  utilisateur.set({ motDePasse: String(motDePasse ?? ''), jetonReinitialisation: null, jetonExpireLe: null });
+  await utilisateur.save(); // mot de passe trop faible => ValidationError, et le jeton reste valable pour réessayer
+  return utilisateur;
+}
+
+/* ------------------------------ Gestion des comptes ------------------------------ */
 
 export async function lister(acteur: Acteur, filtres: { q?: string; role?: string } = {}) {
   if (!estAdmin(acteur)) throw interdit();

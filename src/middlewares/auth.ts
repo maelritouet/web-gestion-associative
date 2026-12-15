@@ -60,7 +60,6 @@ export function exigerConnexion(req: Request, res: Response, next: NextFunction)
   res.redirect('/connexion');
 }
 
-/** Fabrique un garde-fou de rôle (à placer APRÈS exigerConnexion). */
 function exiger(condition: (req: Request) => boolean, message: string) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     next(condition(req) ? undefined : new ErreurHttp(403, message));
