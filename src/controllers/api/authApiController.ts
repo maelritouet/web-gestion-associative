@@ -1,26 +1,33 @@
 import { Request, Response } from 'express';
 import * as utilisateurs from '../../services/utilisateurService';
-import { ouvrirSession, fermerSession } from '../../utils/session';
+import { signerJeton } from '../../utils/jwt';
+import { env } from '../../config/env';
+
+/**
+ * Authentification de l'API par JWT. L'API est stateless : « se déconnecter » consiste
+ * simplement, pour le client, à oublier son jeton (il expire de toute façon au bout de JWT_EXPIRATION).
+ */
+const reponseAvecJeton = (utilisateur: Parameters<typeof signerJeton>[0] & object) => ({
+  type: 'Bearer',
+  expiration: env.jwtExpiration,
+  token: signerJeton(utilisateur),
+});
 
 /** POST /api/auth/inscription */
 export async function inscrire(req: Request, res: Response): Promise<void> {
   const utilisateur = await utilisateurs.inscrire(req.body ?? {});
-  await ouvrirSession(req, String(utilisateur._id));
-  res.status(201).json(utilisateur);
+  res.status(201).json({ ...reponseAvecJeton(utilisateur), utilisateur });
 }
 
 /** POST /api/auth/connexion */
 export async function connecter(req: Request, res: Response): Promise<void> {
   const utilisateur = await utilisateurs.authentifier(req.body?.email, req.body?.motDePasse);
-  await ouvrirSession(req, String(utilisateur._id));
-  res.json(utilisateur);
+  res.json({ ...reponseAvecJeton(utilisateur), utilisateur });
 }
 
-/** POST /api/auth/deconnexion */
-export async function deconnecter(req: Request, res: Response): Promise<void> {
-  await fermerSession(req);
-  res.clearCookie('vie-asso.sid');
-  res.status(204).end();
+/** POST /api/auth/renouveler : échange un jeton encore valide contre un nouveau (durée remise à zéro). */
+export function renouveler(req: Request, res: Response): void {
+  res.json({ ...reponseAvecJeton(req.utilisateur!), utilisateur: req.utilisateur });
 }
 
 /** GET /api/auth/moi */

@@ -38,11 +38,14 @@ export async function creerEvenement(association: { _id: unknown }, champs: Part
   });
 }
 
-/** Agent API déjà connecté (le cookie de session est conservé entre les requêtes). */
+/** Agent API déjà connecté : attache automatiquement l'en-tête Authorization: Bearer <token>. */
 export async function agentApi(email: string) {
   const agent = request.agent(app);
   const res = await agent.post('/api/auth/connexion').send({ email, motDePasse: MDP });
-  if (res.status !== 200) throw new Error(`Connexion impossible pour ${email} : ${res.status}`);
+  if (res.status !== 200 || !res.body.token) {
+    throw new Error(`Connexion impossible pour ${email} : ${res.status}`);
+  }
+  agent.set('Authorization', `Bearer ${res.body.token}`);
   return agent;
 }
 

@@ -4,6 +4,7 @@
   <div class="ticket__talon" aria-hidden="true">
     <span class="ticket__jour"><%= d.getDate() %></span>
     <span class="ticket__mois"><%= d.toLocaleDateString('fr-FR', { month: 'short' }) %></span>
+    <% if (d.getFullYear() !== new Date().getFullYear()) { %><span class="ticket__annee"><%= d.getFullYear() %></span><% } %>
     <span class="ticket__heure"><%= d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) %></span>
   </div>
   <div class="ticket__corps">

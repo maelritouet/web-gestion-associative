@@ -143,9 +143,10 @@ export const inscriptionsApi = {
 export async function index(_req: Request, res: Response): Promise<void> {
   res.json({
     nom: 'API Vie associative',
+    authentification: 'Bearer JWT (en-tête Authorization: Bearer <token>)',
     associationsActives: await Association.countDocuments({ statut: 'active' }),
     routes: {
-      auth: ['POST /api/auth/inscription', 'POST /api/auth/connexion', 'POST /api/auth/deconnexion', 'GET /api/auth/moi'],
+      auth: ['POST /api/auth/inscription', 'POST /api/auth/connexion', 'POST /api/auth/renouveler', 'GET /api/auth/moi'],
       utilisateurs: ['GET /api/utilisateurs', 'GET|PATCH|DELETE /api/utilisateurs/:id', 'POST /api/utilisateurs'],
       associations: ['GET /api/associations', 'GET|PATCH|DELETE /api/associations/:id', 'POST /api/associations'],
       evenements: [

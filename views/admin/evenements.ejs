@@ -48,6 +48,7 @@
       <td><span class="pastille pastille--<%= e.statut %>"><%= e.statut === 'publie' ? 'Publié' : 'Brouillon' %></span></td>
       <td class="tableau__nowrap"><a href="/admin/evenements/<%= e._id %>/inscrits"><%= e.nbInscrits %> / <%= e.capacite %></a></td>
       <td class="tableau__actions">
+        <a href="/admin/evenements/<%= e._id %>/inscrits">Inscrits</a>
         <a href="/admin/evenements/<%= e._id %>/modifier">Modifier</a>
         <form method="post" action="/admin/evenements/<%= e._id %>/statut">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">

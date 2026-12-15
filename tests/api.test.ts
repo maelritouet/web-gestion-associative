@@ -7,14 +7,15 @@ import { agentApi, app, creerAssociation, creerEvenement, creerUtilisateur, MDP 
 
 describe('API — authentification', () => {
   it("inscrit un étudiant en ignorant toute tentative d'élévation de rôle", async () => {
-    const agent = request.agent(app);
-    const res = await agent
+    const res = await request(app)
       .post('/api/auth/inscription')
       .send({ prenom: 'Eve', nom: 'Pirate', email: 'eve@isen.fr', motDePasse: 'Motdepasse1', role: 'admin' });
     expect(res.status).toBe(201);
-    expect(res.body.role).toBe('etudiant');
-    expect(res.body).not.toHaveProperty('motDePasse');
-    const moi = await agent.get('/api/auth/moi');
+    expect(res.body.token).toEqual(expect.any(String));
+    expect(res.body.utilisateur.role).toBe('etudiant');
+    expect(res.body.utilisateur).not.toHaveProperty('motDePasse');
+    const moi = await request(app).get('/api/auth/moi').set('Authorization', `Bearer ${res.body.token}`);
+    expect(moi.status).toBe(200);
     expect(moi.body.email).toBe('eve@isen.fr');
   });
 
@@ -43,13 +44,28 @@ describe('API — authentification', () => {
     expect(a.body.erreur).toBe(b.body.erreur);
   });
 
-  it('protège les routes et gère la déconnexion', async () => {
+  it('protège les routes par JWT, rejette les jetons invalides et permet de renouveler le jeton', async () => {
     expect((await request(app).get('/api/auth/moi')).status).toBe(401);
+    expect((await request(app).get('/api/auth/moi').set('Authorization', 'Bearer jeton-falsifie')).status).toBe(401);
+    expect((await request(app).get('/api/auth/moi').set('Authorization', 'FormatInvalide')).status).toBe(401);
+
     await creerUtilisateur('etudiant', 'x@isen.fr');
     const agent = await agentApi('x@isen.fr');
     expect((await agent.get('/api/auth/moi')).status).toBe(200);
-    expect((await agent.post('/api/auth/deconnexion').send({})).status).toBe(204);
-    expect((await agent.get('/api/auth/moi')).status).toBe(401);
+
+    const renouvele = await agent.post('/api/auth/renouveler').send({});
+    expect(renouvele.status).toBe(200);
+    expect(renouvele.body.token).toEqual(expect.any(String));
+    const moi = await request(app).get('/api/auth/moi').set('Authorization', `Bearer ${renouvele.body.token}`);
+    expect(moi.status).toBe(200);
+  });
+
+  it('rejette une tentative d’injection NoSQL dans la connexion (express-validator)', async () => {
+    const res = await request(app)
+      .post('/api/auth/connexion')
+      .send({ email: { $gt: '' }, motDePasse: 'Motdepasse1' });
+    expect(res.status).toBe(400);
+    expect(res.body.details).toHaveProperty('email');
   });
 
 });

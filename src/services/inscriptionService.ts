@@ -62,7 +62,7 @@ export async function annuler(inscription: InscriptionDoc): Promise<InscriptionD
   const annulee = await Inscription.findOneAndUpdate(
     { _id: inscription._id, statut: 'confirmee' },
     { statut: 'annulee' },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!annulee) throw conflit('Cette inscription est déjà annulée');
   await libererPlace(annulee.evenement);

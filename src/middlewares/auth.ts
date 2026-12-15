@@ -3,10 +3,35 @@ import { Utilisateur } from '../models/Utilisateur';
 import { Association } from '../models/Association';
 import { accedeAuBackOffice, estAdmin } from '../services/permissions';
 import { ErreurHttp } from '../services/erreurs';
+import { extraireJeton, verifierJeton } from '../utils/jwt';
 
 const estApi = (req: Request) => req.originalUrl.startsWith('/api');
 
 /**
+ * API REST (stateless) : identifie l'utilisateur grâce au jeton JWT de l'en-tête
+ *   Authorization: Bearer <jeton>
+ * Pas d'en-tête => visiteur anonyme (les routes publiques restent accessibles ; les routes protégées
+ * sont refusées par exigerConnexion). En-tête présent mais jeton invalide ou expiré => 401.
+ * Comme pour le site, l'utilisateur est rechargé depuis la base : un compte supprimé ou un rôle
+ * modifié prend effet immédiatement, sans attendre l'expiration du jeton.
+ */
+export async function authentifierJwt(req: Request, _res: Response, next: NextFunction): Promise<void> {
+  req.utilisateur = null;
+  const entete = req.headers.authorization;
+  if (entete === undefined) return next();
+
+  const jeton = extraireJeton(entete);
+  if (!jeton) return next(new ErreurHttp(401, 'Jeton invalide'));
+  const charge = verifierJeton(jeton); // lève une 401 si signature/expiration invalide
+
+  const utilisateur = await Utilisateur.findById(charge.sub);
+  if (!utilisateur) return next(new ErreurHttp(401, 'Jeton invalide'));
+  req.utilisateur = utilisateur;
+  next();
+}
+
+/**
+ * Site (pages EJS) : identifie l'utilisateur grâce à la session (cookie HttpOnly).
  * Recharge l'utilisateur depuis la base à chaque requête : un changement de rôle
  * ou une suppression de compte prend effet immédiatement, sans attendre la reconnexion.
  */

@@ -42,7 +42,7 @@ npm run seed           # remet la base à zéro avec les données de démo (effa
 npm run dev            # serveur avec rechargement automatique
 ```
 
-Production : `npm run build && npm start` (avec `NODE_ENV=production` et un `SESSION_SECRET` d'au moins 32 caractères).
+Production : `npm run build && npm start` (avec `NODE_ENV=production`, un `SESSION_SECRET` et un `JWT_SECRET` d'au moins 32 caractères).
 
 ## Scripts
 
@@ -51,8 +51,9 @@ Production : `npm run build && npm start` (avec `NODE_ENV=production` et un `SES
 | `npm run dev` | Serveur de développement (tsx watch) |
 | `npm run demo` | Serveur + MongoDB en mémoire + données de démo |
 | `npm run seed` | Remplit la base `MONGODB_URI` avec les données de démo |
-| `npm test` | Lance les 58 tests (Vitest + Supertest, MongoDB en mémoire) |
+| `npm test` | Lance les 59 tests (Vitest + Supertest, MongoDB en mémoire) |
 | `npm run typecheck` | Vérification TypeScript |
+| `npm run lint` | Vérification ESLint (`src/` et `tests/`) |
 | `npm run build` / `npm start` | Compilation dans `dist/` puis exécution |
 
 ## Architecture
@@ -72,7 +73,8 @@ src/
 │   ├── admin/             Pages du back-office
 │   └── api/               API REST JSON
 ├── routes/                publicRoutes, adminRoutes, apiRoutes (front et back-office séparés)
-├── middlewares/           Auth et rôles, CSRF/flash, erreurs, limitation
+├── validators/            Règles express-validator pour l'API REST
+├── middlewares/           Auth (session site + JWT API) et rôles, CSRF/flash, erreurs, limitation
 ├── utils/                 Outils (sessions, fichiers, formats)
 └── scripts/               seed, démo
 views/                     Gabarits EJS : partials/, public/, admin/
@@ -97,8 +99,8 @@ Chemin d'une requête : `route → middlewares (connexion, rôle, CSRF) → cont
 | Vol de mots de passe | Hachage bcrypt, champ jamais renvoyé (`select: false` + `toJSON`) |
 | Énumération des comptes | Même message si l'email est inconnu ou le mot de passe faux |
 | Force brute | 20 tentatives / 15 min / IP sur connexion et inscription |
-| Vol / fixation de session | Cookie `HttpOnly`, `SameSite=Lax`, `Secure` en production ; session régénérée à la connexion |
-| CSRF | Jeton synchronisé sur tous les formulaires ; cookie `SameSite=Lax` pour l'API |
+| Vol / fixation de session | Cookie `HttpOnly`, `SameSite=Lax`, `Secure` en production ; session régénérée à la connexion ; JWT HS256 expirant en 1 h (`POST /api/auth/renouveler`) |
+| CSRF | Jeton synchronisé sur tous les formulaires ; API REST stateless protégée par en-tête `Authorization: Bearer` |
 | XSS | Échappement EJS systématique, CSP stricte (pas de script inline) |
 | Élévation de privilèges | Liste blanche des champs modifiables ; rôle forcé à `etudiant` à l'inscription ; droits vérifiés dans les services |
 | Injection NoSQL / ReDoS | Paramètres convertis en chaînes, identifiants validés, recherches échappées |
@@ -111,8 +113,8 @@ Chemin d'une requête : `route → middlewares (connexion, rôle, CSRF) → cont
 npm test
 ```
 
-Les 58 tests sont répartis en 5 fichiers : les droits (fonctions pures), la validation des modèles, les règles
-d'inscription (avec un cas de 25 inscriptions simultanées pour 5 places), l'API (CRUD et droits pour chaque rôle),
+Les 59 tests sont répartis en 5 fichiers : les droits (fonctions pures), la validation des modèles, les règles
+d'inscription (avec un cas de 25 inscriptions simultanées pour 5 places), l'API (JWT, validation, CRUD et droits pour chaque rôle),
 et les pages HTML du site et du back-office (CSRF, redirections, formulaires du back-office).
 
 ## Documentation

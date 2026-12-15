@@ -25,10 +25,16 @@ export async function mesInscriptions(req: Request, res: Response): Promise<void
   const maintenant = Date.now();
   const estAVenir = (i: (typeof valides)[number]) =>
     (i.evenement as unknown as { date: Date }).date.getTime() >= maintenant;
+  const aVenir = valides.filter((i) => i.statut === 'confirmee' && estAVenir(i));
+  const passees = valides.filter((i) => i.statut === 'confirmee' && !estAVenir(i));
+  // Du plus proche au plus lointain pour les événements à venir, du plus récent au plus ancien pour les passés.
+  const dateEvenement = (i: (typeof valides)[number]) => (i.evenement as unknown as { date: Date }).date.getTime();
+  aVenir.sort((a, b) => dateEvenement(a) - dateEvenement(b));
+  passees.sort((a, b) => dateEvenement(b) - dateEvenement(a));
   res.render('public/mes-inscriptions', {
     titre: 'Mes inscriptions',
-    aVenir: valides.filter((i) => i.statut === 'confirmee' && estAVenir(i)),
-    passees: valides.filter((i) => i.statut === 'confirmee' && !estAVenir(i)),
+    aVenir,
+    passees,
     annulees: valides.filter((i) => i.statut === 'annulee'),
   });
 }

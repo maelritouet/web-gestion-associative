@@ -4,7 +4,8 @@
   <form method="get" action="/associations" class="recherche-simple" role="search">
     <label for="q" class="visuellement-cache">Rechercher une association</label>
     <input id="q" type="search" name="q" value="<%= q %>" placeholder="Nom de l’association">
-    <button class="bouton bouton--secondaire" type="submit">Rechercher</button>
+    <button class="bouton" type="submit">Rechercher</button>
+    <% if (q) { %><a href="/associations">Effacer</a><% } %>
   </form>
 </div>
 
@@ -25,6 +26,6 @@
     <% }) %>
   </ul>
 <% } else { %>
-  <p class="vide"><%= q ? 'Aucune association ne porte ce nom.' : 'Aucune association active pour le moment.' %></p>
+  <p class="vide"><%= q ? 'Aucune association ne porte ce nom.' : 'Aucune association active pour le moment.' %><% if (q) { %> <a href="/associations">Voir toutes les associations</a><% } %></p>
 <% } %>
 <%- include('../partials/foot') %>

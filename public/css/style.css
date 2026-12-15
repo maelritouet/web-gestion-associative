@@ -15,6 +15,8 @@
   --souci: #ffc93c;
   --vert: #1f7a52;
   --rouge: #b8323a;
+  /* Couleur du texte posé sur un fond --outremer (change selon le thème pour rester lisible) */
+  --sur-outremer: #ffffff;
 
   --rayon: 10px;
   --largeur: 1120px;
@@ -43,6 +45,7 @@
     --outremer-fonce: #a3b3ff;
     --vert: #4cc38a;
     --rouge: #ff7a80;
+    --sur-outremer: #0e1324;
     color-scheme: dark;
   }
 }
@@ -73,7 +76,7 @@ h2 { font-size: var(--t2); }
 h3 { font-size: var(--t1); }
 p { margin: 0 0 1em; }
 
-a { color: var(--outremer); text-underline-offset: 0.18em; }
+a, a:visited { color: var(--outremer); text-underline-offset: 0.18em; }
 a:hover { color: var(--outremer-fonce); }
 
 :focus-visible { outline: 3px solid var(--outremer); outline-offset: 2px; border-radius: 3px; }
@@ -109,7 +112,8 @@ img { max-width: 100%; }
 .nav a { color: var(--encre); text-decoration: none; font-weight: 500; padding: 4px 0; border-bottom: 2px solid transparent; }
 .nav a.actif { border-bottom-color: var(--souci); }
 .nav a:hover { color: var(--outremer); }
-.nav a.bouton { color: #fff; border-bottom: 0; padding: 0.35em 0.9em; }
+.nav a.bouton { color: var(--sur-outremer); border-bottom: 0; padding: 0.35em 0.9em; }
+.nav a.bouton:hover { color: var(--sur-outremer); }
 .nav__compte { font-weight: 700 !important; }
 .nav__form { margin: 0; }
 
@@ -117,16 +121,17 @@ img { max-width: 100%; }
 
 .bouton {
   display: inline-block; cursor: pointer;
-  font: inherit; font-weight: 700; text-decoration: none; text-align: center;
-  color: #fff; background: var(--outremer);
+  font: inherit; font-weight: 700; line-height: 1.3; text-decoration: none; text-align: center;
+  color: var(--sur-outremer); background: var(--outremer);
   border: 2px solid var(--outremer); border-radius: 999px;
   padding: 0.6em 1.3em;
   transition: background-color 120ms, transform 120ms;
 }
-.bouton:hover { background: var(--outremer-fonce); border-color: var(--outremer-fonce); color: #fff; }
+.bouton:hover, .bouton:visited:hover { background: var(--outremer-fonce); border-color: var(--outremer-fonce); color: var(--sur-outremer); }
+.bouton:visited { color: var(--sur-outremer); }
 .bouton:active { transform: translateY(1px); }
-.bouton--secondaire { background: transparent; color: var(--outremer); }
-.bouton--secondaire:hover { background: var(--outremer); color: #fff; }
+.bouton--secondaire, .bouton--secondaire:visited { background: transparent; color: var(--outremer); }
+.bouton--secondaire:hover, .bouton--secondaire:visited:hover { background: var(--outremer); color: var(--sur-outremer); }
 .bouton--petit { padding: 0.35em 0.9em; font-size: 0.9rem; }
 .bouton--plein { width: 100%; }
 
@@ -200,6 +205,7 @@ img { max-width: 100%; }
 .ticket__jour { font-size: 2.6rem; line-height: 1; font-weight: 800; font-stretch: 62%; }
 .ticket__mois { font-weight: 700; font-stretch: 125%; text-transform: lowercase; }
 .ticket__heure { margin-top: 6px; font-size: var(--t-1); font-variant-numeric: tabular-nums; }
+.ticket__annee { font-size: var(--t-1); font-weight: 600; }
 
 .ticket__corps { padding: 16px 18px 16px 20px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ticket__titre { font-size: var(--t1); margin: 0; }
@@ -344,7 +350,8 @@ fieldset { border: 1.5px solid var(--ligne); border-radius: var(--rayon); paddin
 .association__logo--initiale {
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   width: 64px; height: 64px; border-radius: 12px;
-  background: var(--encre); color: var(--souci); font-weight: 800; font-size: 1.8rem; font-stretch: 125%;
+  /* Fond fixe (et non var(--encre), clair en thème sombre) : le jaune reste lisible dans les deux thèmes */
+  background: #1b2440; color: var(--souci); font-weight: 800; font-size: 1.8rem; font-stretch: 125%;
 }
 .association__logo--initiale.mini { width: 36px; height: 36px; font-size: 1rem; border-radius: 8px; }
 
@@ -396,7 +403,7 @@ fieldset { border: 1.5px solid var(--ligne); border-radius: var(--rayon); paddin
 .admin__entete p { margin: 4px 0 0; color: var(--encre-douce); }
 
 .chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 24px; }
-.chiffres div { background: var(--surface); padding: 14px 18px; border-radius: var(--rayon); }
+.chiffres div { background: var(--surface); padding: 14px 18px; border-radius: var(--rayon); display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
 .chiffres dt { font-size: 0.85rem; color: var(--encre-douce); }
 .chiffres dd { margin: 0; font-size: var(--t3); font-weight: 800; font-stretch: 62%; font-variant-numeric: tabular-nums; }
 
@@ -426,7 +433,7 @@ fieldset { border: 1.5px solid var(--ligne); border-radius: var(--rayon); paddin
   .billet__talon { border-left: 0; border-top: 3px dashed rgba(27, 36, 64, 0.35); }
   .billet__principal { padding: 24px 20px; }
 
-  .admin__cadre { grid-template-columns: 1fr; background: none; }
+  .admin__cadre { grid-template-columns: minmax(0, 1fr); background: none; }
   .admin__barre { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
   .admin__qui { display: none; }
   .admin__nav { flex-direction: row; flex-wrap: wrap; }
@@ -437,6 +444,10 @@ fieldset { border: 1.5px solid var(--ligne); border-radius: var(--rayon); paddin
 
 @media (max-width: 520px) {
   h1 { font-size: var(--t3); }
+  .entete__interieur { padding: 10px 12px; gap: 8px; }
+  .nav { gap: 4px 14px; font-size: 0.95rem; }
+  .nav a.bouton { padding: 0.25em 0.8em; }
+  .filtres__actions { width: 100%; }
   .fiche-association { flex-direction: column; padding: 20px; }
   .inscription { flex-direction: column; align-items: flex-start; }
   .carte-formulaire { padding: 24px 18px; }

@@ -49,6 +49,9 @@ export function creerApp(options: { sessionStore?: Store } = {}): Express {
   app.use(express.json({ limit: '100kb' }));
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
+  // L'API REST (/api) est stateless (authentification par jeton JWT, sans session ni CSRF).
+  app.use('/api', apiRoutes);
+
   app.use(
     session({
       name: 'vie-asso.sid',
@@ -86,7 +89,6 @@ export function creerApp(options: { sessionStore?: Store } = {}): Express {
   app.use(chargerUtilisateur);
   app.use(genererJetonCsrf);
 
-  app.use('/api', apiRoutes);
   app.use(flash);
   app.use('/admin', adminRoutes);
   app.use('/', publicRoutes);
